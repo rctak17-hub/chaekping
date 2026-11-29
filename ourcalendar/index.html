@@ -100,6 +100,8 @@ main::-webkit-scrollbar{width:0;height:0}
 .syncbar.warn .dot{background:#F29900} .syncbar.err .dot{background:var(--sunday)}
 .syncbar.err{color:var(--sunday)}
 .syncbar .retry{margin-left:auto;color:var(--primary);font-weight:700;font-size:12px}
+.nametip{display:flex;align-items:center;gap:8px;width:calc(100% - 20px);margin:10px 10px 0;padding:11px 13px;border-radius:12px;background:#FFF6E5;border:1px solid #F6D998;color:#7A5300;font-size:12.5px;text-align:left;line-height:1.5}
+.nametip b{margin-left:auto;flex:0 0 auto;color:var(--primary);font-size:13px;font-weight:800}
 
 /* ---------- 목록 ---------- */
 .section{margin:14px 10px 0;background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
@@ -280,6 +282,7 @@ nav.tabs button .badge.n{min-width:16px;height:16px;font-size:10px;line-height:1
 
   <!-- 달력 탭 -->
   <main id="viewCalendar">
+    <button class="nametip" id="nameTip" hidden><span>👋 내 이름을 정해 주세요.<br><span style="color:#9A7524">이모지·댓글·채팅에 이 이름이 붙습니다.</span></span><b>정하기 ›</b></button>
     <div class="weekdays" aria-hidden="true">
       <span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span>
     </div>
@@ -1202,6 +1205,7 @@ nav.tabs button .badge.n{min-width:16px;height:16px;font-size:10px;line-height:1
     renderBadges();
     renderSocialNotice();
     renderMembers();
+    if ($('nameTip')) $('nameTip').hidden = !!state.myName;
   }
   function renderMonth() {
     var y = state.y, m = state.m;
@@ -1868,6 +1872,11 @@ nav.tabs button .badge.n{min-width:16px;height:16px;font-size:10px;line-height:1
       var chip = t.closest('[data-cat]');
       if (chip) { state.tv.cat = chip.getAttribute('data-cat'); renderTv(); return; }
       if (t.id === 'tvAddBtn') { openChannelSheet(); return; }
+      if (t.id === 'nameTip') {
+        openSettings();
+        setTimeout(function () { $('stName').focus(); }, 250);
+        return;
+      }
       if (t.id === 'wxRetry') { fetchWeather(true); return; }
       if (t.id === 'edSave') { saveEditor(); return; }
       if (t.id === 'edDelete' && editorId) { deleteEvent(editorId); return; }
@@ -1977,10 +1986,10 @@ nav.tabs button .badge.n{min-width:16px;height:16px;font-size:10px;line-height:1
     }
     fetchWeather();
 
-    // 15분마다 자동 동기화(화면이 보일 때만)
+    // 화면이 보이는 동안 3분마다 자동 동기화(앱은 15분, 웹은 열려 있을 때만)
     setInterval(function () {
       if (document.hidden) return;
-      if (Date.now() - state.lastSyncAt > 15 * 60000) syncCalendar(false);
+      if (Date.now() - state.lastSyncAt > 3 * 60000) syncCalendar(false);
     }, 60000);
 
     // 서비스 워커(오프라인 껍데기)
