@@ -1692,12 +1692,16 @@ nav.tabs button .badge.n{min-width:16px;height:16px;font-size:10px;line-height:1
   function pasteInvite() {
     var text = prompt('가족에게 받은 초대 코드(또는 서버 주소)를 붙여넣으세요.');
     if (!text) return;
-    var url = (text.match(/https:\/\/script\.google\.com\/[^\s"'<>]+/) || [])[0] || '';
-    if (!url && /^ourcal:\/\//.test(text.trim())) {
+    var url = '';
+    if (/^ourcal:\/\//.test(text.trim())) {
       var m = /[?&]url=([^&]+)/.exec(text);
       if (m) url = decodeURIComponent(m[1]);
     }
-    if (!url && /^https?:\/\//.test(text.trim())) url = text.trim();
+    if (!url) {
+      // 초대 문구 어디에 있든 첫 번째 http(s) 주소만 집는다(뒤에 붙은 다른 줄은 버린다).
+      var hit = /https?:\/\/[^\s"'<>]+/.exec(text);
+      if (hit) url = hit[0].replace(/[.,)\]]+$/, '');
+    }
     if (!url) { toast('초대 코드에서 서버 주소를 찾지 못했습니다'); return; }
     var room = (/그룹\s*[:：]\s*([A-Za-z0-9_-]{1,40})/.exec(text) || [])[1] || '';
     state.serverUrl = url.replace(/\/+$/, '');
