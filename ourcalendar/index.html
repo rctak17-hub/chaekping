@@ -1731,6 +1731,8 @@ nav.tabs button .badge.n{min-width:16px;height:16px;font-size:10px;line-height:1
     $('btnToday').hidden = !isCal;
     $('monthTitle').textContent = isCal ? monthTitle(state.y, state.m) : (isTv ? '📺 TV·스포츠' : '💬 모임 채팅');
     $('monthTitle').style.cursor = isCal ? 'pointer' : 'default';
+    // 달력 탭이 아니면 ‹ › 오늘 버튼이 숨으므로, 오른쪽 ↻ ⚙ 폭만큼 왼쪽을 채워 제목을 가운데로 맞춘다
+    $('monthTitle').style.paddingLeft = isCal ? '' : '80px';
     if (isChat) {
       markChatRead();
       renderChat();
