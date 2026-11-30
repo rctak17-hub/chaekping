@@ -244,6 +244,16 @@ nav.tabs button .badge.n{min-width:16px;height:16px;font-size:10px;line-height:1
 .chat-input button:disabled{background:#C9D3E1}
 .chat-empty{padding:40px 24px;text-align:center;color:var(--sub);font-size:13.5px;line-height:1.7}
 
+/* ---------- 새 채팅 알림 배너 ---------- */
+.chat-alert{position:fixed;left:calc(8px + var(--safe-l));right:calc(8px + var(--safe-r));top:calc(var(--safe-t) + var(--topbar-h) + 6px);z-index:95;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 12px;border-radius:14px;background:rgba(30,90,168,.98);color:#fff;box-shadow:0 10px 26px rgba(16,24,40,.3);animation:caDrop .24s cubic-bezier(.2,.9,.3,1)}
+@keyframes caDrop{from{transform:translateY(-14px);opacity:0}to{transform:none;opacity:1}}
+.chat-alert .ca-ic{flex:0 0 auto;width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:17px}
+.chat-alert .ca-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;text-align:left;color:#fff}
+.chat-alert .ca-title{font-size:11.5px;font-weight:800;letter-spacing:.2px;color:#CFE0F7}
+.chat-alert .ca-text{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-alert .ca-close{flex:0 0 auto;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#DCE8F8;font-size:13px}
+.chat-alert .ca-close:active{background:rgba(255,255,255,.16)}
+
 /* ---------- 토스트 ---------- */
 #toast{position:fixed;left:50%;bottom:calc(var(--tabbar-h) + var(--safe-b) + 22px);transform:translate(-50%,12px);background:rgba(32,38,48,.94);color:#fff;font-size:13px;padding:11px 16px;border-radius:12px;max-width:88vw;text-align:center;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:90;line-height:1.45}
 #toast.show{opacity:1;transform:translate(-50%,0)}
@@ -433,6 +443,20 @@ nav.tabs button .badge.n{min-width:16px;height:16px;font-size:10px;line-height:1
         <div class="swatches" id="stColors"></div>
       </div>
 
+      <div class="field">
+        <label>채팅 알림</label>
+        <div class="switch-row" style="margin-bottom:8px">
+          <span>새 채팅 알림 받기</span>
+          <button class="switch on" id="stChatAlert" role="switch" aria-checked="true" aria-label="새 채팅 알림 받기"></button>
+        </div>
+        <p class="hint" id="stChatAlertStatus" style="margin-top:0">켜짐 · 열어 둔 동안 15초마다 새 채팅을 확인합니다.</p>
+        <div class="row" style="margin-top:8px">
+          <button class="btn ghost small" id="btnNotifPerm" style="flex:1;height:42px">알림 권한 허용</button>
+          <button class="btn ghost small" id="btnNotifTest" style="flex:1;height:42px">테스트 알림</button>
+        </div>
+        <p class="hint">아이폰은 <b>홈 화면에 추가</b>한 앱(iOS 16.4+)에서 시스템 알림을 받을 수 있습니다. 앱을 완전히 닫으면 웹앱은 알림을 받지 못합니다.</p>
+      </div>
+
       <div class="row" style="margin-bottom:10px">
         <button class="btn ghost small" id="btnPing" style="flex:1;height:42px">연결 테스트</button>
         <button class="btn ghost small" id="btnSyncNow" style="flex:1;height:42px">지금 동기화</button>
@@ -464,7 +488,7 @@ nav.tabs button .badge.n{min-width:16px;height:16px;font-size:10px;line-height:1
         Apps Script에 새 <b>우리달력-AppsScript.gs</b>를 붙여넣고 [배포 관리] → [새 버전]으로 다시 배포해 주세요.
       </div>
 
-      <p class="hint" style="margin-top:14px" id="stVersion">웹 v1.0 · -Hong's Soft-</p>
+      <p class="hint" style="margin-top:14px" id="stVersion">웹 v1.1 · 새 채팅 알림 · -Hong's Soft-</p>
     </div>
     <div class="sheet-foot">
       <button class="btn ghost" data-close="sheetSettings">닫기</button>
@@ -504,6 +528,15 @@ nav.tabs button .badge.n{min-width:16px;height:16px;font-size:10px;line-height:1
   </div>
 </div>
 
+<div class="chat-alert" id="chatAlert" hidden role="alert" aria-live="assertive">
+  <span class="ca-ic" aria-hidden="true">💬</span>
+  <button class="ca-main" id="chatAlertOpen">
+    <span class="ca-title" id="chatAlertTitle">새 채팅</span>
+    <span class="ca-text" id="chatAlertText"></span>
+  </button>
+  <button class="ca-close" id="chatAlertClose" aria-label="알림 닫기">✕</button>
+</div>
+
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -524,6 +557,17 @@ nav.tabs button .badge.n{min-width:16px;height:16px;font-size:10px;line-height:1
   var EMOJIS = ['👍', '❤️', '🎉', '😊', '👀', '😢'];
   var DOW = ['일', '월', '화', '수', '목', '금', '토'];
   var WX_LAT = 35.8714, WX_LON = 128.6014, WX_TTL = 3 * 3600 * 1000;
+
+  /* 새 채팅 알림(웹 v1.1) — 안드로이드 앱 v1.6 과 같은 규칙을 브라우저에서 따른다. */
+  var CHAT_ALERT_KEY = 'ourcal_web_chat_alert_v1';
+  var CHAT_ALERT_TITLE = '우리달력 새 채팅';
+  var CHAT_ALERT_MAX = 80;               // 알림 본문에 넣는 메시지 길이 상한
+  var CHAT_ALERT_MS = 15000;             // 채팅 탭이 아닐 때 확인 주기(15초)
+  var CHAT_TAB_MS = 6000;                // 채팅 탭을 보고 있을 때 확인 주기(기존과 같음)
+  if (window.OURCAL_CONFIG) {            // 점검 스크립트가 주기를 줄여 쓸 수 있게 열어 둔다
+    if (Number(window.OURCAL_CONFIG.chatAlertMs) > 0) CHAT_ALERT_MS = Number(window.OURCAL_CONFIG.chatAlertMs);
+    if (Number(window.OURCAL_CONFIG.chatTabMs) > 0) CHAT_TAB_MS = Number(window.OURCAL_CONFIG.chatTabMs);
+  }
 
   var FIXED_HOLIDAYS = {
     '01-01': '신정', '03-01': '삼일절', '05-05': '어린이날', '06-06': '현충일',
@@ -590,6 +634,7 @@ nav.tabs button .badge.n{min-width:16px;height:16px;font-size:10px;line-height:1
     chatSeq: 0,
     chatFetchSeq: 0,
     readSeq: 0,
+    chatAlert: { enabled: true, baseline: 0, init: false, lastAt: 0, lastBody: '' },
     features: [],
     socialUnsupported: false,
     y: new Date().getFullYear(),
@@ -606,7 +651,11 @@ nav.tabs button .badge.n{min-width:16px;height:16px;font-size:10px;line-height:1
   var editorColor = DEFAULT_COLOR;
   var editorAllDay = true;
   var busy = false;
-  var pollTimer = null;
+  var watchTimer = null;
+  var lastChatPollAt = 0;
+  var lastAlertPollAt = 0;
+  var bannerTimer = null;
+  var audioCtx = null;
 
   /* ======================================================================
    * 2. 도우미
@@ -767,6 +816,25 @@ nav.tabs button .badge.n{min-width:16px;height:16px;font-size:10px;line-height:1
   }
   function saveTv() {
     try { localStorage.setItem(TV_KEY, JSON.stringify({ fav: state.tv.fav, custom: state.tv.custom })); } catch (e) { /* 무시 */ }
+  }
+  function loadChatAlert() {
+    var a = state.chatAlert;
+    try {
+      var o = JSON.parse(localStorage.getItem(CHAT_ALERT_KEY) || '{}');
+      if (typeof o.enabled === 'boolean') a.enabled = o.enabled;
+      a.baseline = Number(o.baseline) || 0;
+      a.init = !!o.init;
+      a.lastAt = Number(o.lastAt) || 0;
+      a.lastBody = String(o.lastBody || '');
+    } catch (e) { /* 무시 */ }
+  }
+  function saveChatAlert() {
+    var a = state.chatAlert;
+    try {
+      localStorage.setItem(CHAT_ALERT_KEY, JSON.stringify({
+        enabled: a.enabled, baseline: a.baseline, init: a.init, lastAt: a.lastAt, lastBody: a.lastBody
+      }));
+    } catch (e) { /* 무시 */ }
   }
 
   /* ======================================================================
@@ -1053,13 +1121,16 @@ nav.tabs button .badge.n{min-width:16px;height:16px;font-size:10px;line-height:1
     return apiGet('getChat', { since: since }, 15000).then(function (resp) {
       if (resp && resp.ok === false) { markUnsupported(resp); return { ok: false }; }
       var changed = mergeChat(resp.messages);
-      state.chatFetchSeq = Number(resp.chatSeq) || state.chatFetchSeq;
-      if (Number(resp.chatSeq) > state.chatSeq) state.chatSeq = Number(resp.chatSeq);
+      var serverSeq = Number(resp.chatSeq) || 0;
+      state.chatFetchSeq = Math.max(state.chatFetchSeq, serverSeq);
+      if (serverSeq > state.chatSeq) state.chatSeq = serverSeq;
+      var viewing = state.tab === 'chat' && !document.hidden;
+      var alert = applyChatAlert(resp.messages, serverSeq, viewing);
       save();
       if (changed) renderChat();
-      if (state.tab === 'chat') markChatRead();
+      if (viewing) markChatRead();
       renderBadges();
-      return { ok: true, changed: changed };
+      return { ok: true, changed: changed, alert: alert };
     }).catch(function () { return { ok: false }; });
   }
   function mergeChat(list) {
@@ -1106,6 +1177,277 @@ nav.tabs button .badge.n{min-width:16px;height:16px;font-size:10px;line-height:1
       toast('메시지를 보내지 못했습니다: ' + err.message);
     }).then(function () { $('chatSend').disabled = false; });
   }
+
+  /* ======================================================================
+   * 6.5 새 채팅 알림 (앱 v1.6 과 같은 규칙)
+   *   - 서버(Apps Script)는 그대로 두고, 앱이 이미 받아 오는 getChat 만으로
+   *     "기준선(마지막으로 알린 seq) 이후에 올라온, 내가 보내지 않은 메시지"를 가려낸다.
+   *   - 처음 열었을 때는 지나간 채팅이 한꺼번에 울리지 않게 최신 seq 만 기준선으로 저장한다.
+   *   - 채팅 탭을 보고 있으면 알림 없이 기준선만 넘긴다.
+   * ==================================================================== */
+  function chatAlertMaxSeq(messages, base) {
+    var max = Number(base) || 0;
+    (messages || []).forEach(function (m) {
+      var s = Number(m && m.seq) || 0;
+      if (s > max) max = s;
+    });
+    return max;
+  }
+  function isMyAuthor(author, myName) {
+    var a = String(author == null ? '' : author).trim();
+    var n = String(myName == null ? '' : myName).trim();
+    if (!a || !n) return false;
+    return a.toLowerCase() === n.toLowerCase();
+  }
+  function chatAlertOneLine(text, max) {
+    var cap = max || CHAT_ALERT_MAX;
+    var flat = String(text == null ? '' : text).replace(/\s+/g, ' ').trim();
+    if (flat.length <= cap) return flat;
+    return flat.slice(0, cap).replace(/\s+$/, '') + '…';
+  }
+  /** 알림 여부와 다음 기준선. (순수 계산 — 점검 스크립트가 직접 부른다) */
+  function chatAlertPlan(messages, baseline, initialized, myName, chatOpen, serverSeq) {
+    var base = Number(baseline) || 0;
+    var latest = Math.max(base, Number(serverSeq) || 0, chatAlertMaxSeq(messages, 0));
+    if (!initialized) {
+      return { notify: false, baseline: latest, count: 0, author: '', text: '', body: '', reason: 'init' };
+    }
+    var fresh = (messages || []).filter(function (m) {
+      return m && !m.deleted && (Number(m.seq) || 0) > base && String(m.text || '').trim();
+    });
+    var others = fresh.filter(function (m) { return !isMyAuthor(m.author, myName); })
+      .sort(function (a, b) {
+        var as = Number(a.seq) || 0, bs = Number(b.seq) || 0;
+        if (as !== bs) return as - bs;
+        var ac = Number(a.createdAt) || 0, bc = Number(b.createdAt) || 0;
+        if (ac !== bc) return ac - bc;
+        return String(a.id) < String(b.id) ? -1 : 1;
+      });
+    if (!others.length || chatOpen) {
+      return { notify: false, baseline: latest, count: 0, author: '', text: '', body: '', reason: chatOpen ? 'open' : 'none' };
+    }
+    var last = others[others.length - 1];
+    var line = chatAlertOneLine(last.text);
+    var author = String(last.author || '').trim() || '이름 없음';
+    var body = others.length === 1
+      ? author + ': ' + line
+      : '새 채팅 ' + others.length + '건 · ' + author + ': ' + line;
+    return { notify: true, baseline: latest, count: others.length, author: author, text: line, body: body, reason: 'new' };
+  }
+  /** getChat 응답 하나를 받은 뒤: 기준선을 옮기고 필요하면 알린다. */
+  function applyChatAlert(messages, serverSeq, viewingChat) {
+    var a = state.chatAlert;
+    if (!a.init) {
+      var first = chatAlertPlan(messages, a.baseline, false, state.myName, viewingChat, serverSeq);
+      a.baseline = first.baseline;
+      a.init = true;
+      saveChatAlert();
+      updateChatAlertUI();
+      return first;
+    }
+    if (!a.enabled) {
+      // 꺼져 있는 동안에도 기준선은 따라가 둔다(켠 직후 지난 채팅이 울리지 않게).
+      var off = chatAlertPlan(messages, a.baseline, false, state.myName, viewingChat, serverSeq);
+      a.baseline = off.baseline;
+      saveChatAlert();
+      return { notify: false, baseline: a.baseline, count: 0, author: '', text: '', body: '', reason: 'disabled' };
+    }
+    var plan = chatAlertPlan(messages, a.baseline, true, state.myName, viewingChat, serverSeq);
+    a.baseline = plan.baseline;
+    saveChatAlert();
+    if (plan.notify) announceNewChat(plan);
+    return plan;
+  }
+  function announceNewChat(plan) {
+    state.chatAlert.lastAt = Date.now();
+    state.chatAlert.lastBody = plan.body;
+    saveChatAlert();
+    showChatBanner(plan.count > 1 ? '새 채팅 ' + plan.count + '건' : '새 채팅', plan.author + ': ' + plan.text);
+    playAlertSound();
+    showSystemNotification(CHAT_ALERT_TITLE, plan.body);
+    updateChatAlertUI();
+  }
+  function showChatBanner(title, text) {
+    var box = $('chatAlert');
+    if (!box) return;
+    $('chatAlertTitle').textContent = title || '새 채팅';
+    $('chatAlertText').textContent = text || '';
+    box.hidden = false;
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(hideChatBanner, 9000);
+  }
+  function hideChatBanner() {
+    clearTimeout(bannerTimer);
+    if ($('chatAlert')) $('chatAlert').hidden = true;
+  }
+  /** 배너를 누르면 채팅 탭으로 가고, 배지·기준선을 정리한다. */
+  function openChatFromBanner() {
+    hideChatBanner();
+    state.chatAlert.baseline = Math.max(state.chatAlert.baseline, state.chatSeq, chatAlertMaxSeq(state.chat, 0));
+    saveChatAlert();
+    renderBadges();
+    showTab('chat');
+  }
+
+  /* ---- 알림음(Web Audio) : 사용자가 화면을 한 번 만진 뒤부터 울린다 ---- */
+  function unlockAudio() {
+    if (audioCtx) return;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try { audioCtx = new AC(); } catch (e) { audioCtx = null; }
+  }
+  function playAlertSound() {
+    if (!audioCtx) return false;
+    try {
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      var t0 = audioCtx.currentTime;
+      [880, 1174.66].forEach(function (f, i) {
+        var osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = f;
+        var start = t0 + i * 0.16, end = start + 0.18;
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.16, start + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, end);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(start); osc.stop(end + 0.02);
+      });
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /* ---- 시스템 알림(Notification / Service Worker) ---- */
+  function notifSupported() { return typeof window.Notification !== 'undefined'; }
+  function notifPermission() {
+    if (!notifSupported()) return 'unsupported';
+    return window.Notification.permission;
+  }
+  function showSystemNotification(title, body) {
+    if (notifPermission() !== 'granted') return Promise.resolve(false);
+    var opts = {
+      body: body, tag: 'ourcal-chat', data: { tab: 'chat' },
+      icon: 'icons/icon-192.png', badge: 'icons/icon-192.png'
+    };
+    function viaConstructor() {
+      try { new window.Notification(title, opts); return true; } catch (e) { return false; }
+    }
+    if (!('serviceWorker' in navigator)) return Promise.resolve(viaConstructor());
+    return new Promise(function (resolve) {
+      var settled = false;
+      function finish(v) { if (settled) return; settled = true; resolve(v); }
+      function finishFallback() { if (settled) return; settled = true; resolve(viaConstructor()); }
+      setTimeout(finishFallback, 2500);
+      navigator.serviceWorker.ready.then(function (reg) {
+        if (!reg || typeof reg.showNotification !== 'function') { finishFallback(); return; }
+        reg.showNotification(title, opts).then(function () { finish(true); }, finishFallback);
+      }).catch(finishFallback);
+    });
+  }
+  function requestNotifPermission() {
+    if (!notifSupported()) { toast('이 브라우저는 시스템 알림을 지원하지 않습니다'); return; }
+    if (window.Notification.permission === 'granted') { toast('이미 알림 권한이 켜져 있습니다'); updateChatAlertUI(); return; }
+    if (window.Notification.permission === 'denied') {
+      toast('브라우저 설정에서 이 사이트의 알림을 허용해 주세요');
+      updateChatAlertUI();
+      return;
+    }
+    var p = window.Notification.requestPermission(function () { updateChatAlertUI(); });
+    if (p && typeof p.then === 'function') {
+      p.then(function (state2) {
+        updateChatAlertUI();
+        toast(state2 === 'granted' ? '알림 권한을 켰습니다' : '알림 권한이 허용되지 않았습니다. 앱 안 배너로 알려 드립니다');
+      }).catch(function () { updateChatAlertUI(); });
+    }
+  }
+  function testChatAlert() {
+    unlockAudio();
+    var a = state.chatAlert;
+    a.enabled = true;
+    saveChatAlert();
+    showChatBanner('테스트 알림', '새 채팅이 오면 이렇게 알려 드립니다');
+    playAlertSound();
+    showSystemNotification(CHAT_ALERT_TITLE, '테스트 알림 · 설정에서 잘 보이는지 확인하세요').then(function (shown) {
+      if (!shown) toast('시스템 알림이 꺼져 있어 앱 안 배너로 보여 드렸습니다');
+    });
+    updateChatAlertUI();
+  }
+  function toggleChatAlert() {
+    var a = state.chatAlert;
+    a.enabled = !a.enabled;
+    if (a.enabled) {
+      // 켠 시점의 최신 seq 를 기준선으로 삼아, 꺼져 있던 동안의 채팅이 몰려 울리지 않게 한다.
+      a.baseline = Math.max(a.baseline, state.chatSeq, chatAlertMaxSeq(state.chat, 0));
+      a.init = true;
+    }
+    saveChatAlert();
+    updateChatAlertUI();
+    toast(a.enabled ? '새 채팅 알림을 켰습니다' : '새 채팅 알림을 껐습니다');
+  }
+  function chatAlertStatusText() {
+    var a = state.chatAlert;
+    var secs = Math.round(CHAT_ALERT_MS / 1000);
+    if (!a.enabled) return '꺼짐 · 새 채팅이 와도 알림이 오지 않습니다.';
+    if (!notifSupported()) return '켜짐 · 이 브라우저는 시스템 알림을 지원하지 않아 앱 안 배너로만 알려 줍니다.';
+    if (!a.init) return '켜짐 · 다음 확인부터 새 채팅을 알려 줍니다.';
+    var p = notifPermission();
+    if (p === 'granted') return '켜짐 · 열어 둔 동안 ' + secs + '초마다, 화면으로 돌아올 때 새 채팅을 확인합니다.';
+    if (p === 'denied') return '켜짐 · 폰 알림 권한이 꺼져 있어 앱 안 배너로만 알려 줍니다. 브라우저 설정에서 알림을 허용해 주세요.';
+    return '켜짐 · [알림 권한 허용]을 누르면 잠금 화면·알림센터에도 표시됩니다.';
+  }
+  function updateChatAlertUI() {
+    var sw = $('stChatAlert');
+    if (!sw) return;
+    sw.classList.toggle('on', !!state.chatAlert.enabled);
+    sw.setAttribute('aria-checked', state.chatAlert.enabled ? 'true' : 'false');
+    $('stChatAlertStatus').textContent = chatAlertStatusText();
+    var perm = $('btnNotifPerm');
+    if (perm) {
+      perm.hidden = !notifSupported() || notifPermission() === 'granted';
+      perm.textContent = notifPermission() === 'denied' ? '알림 권한 안내' : '알림 권한 허용';
+    }
+  }
+
+  /* ---- 주기 확인: 채팅 탭이면 6초, 아니면 15초(앱이 화면에 떠 있을 때만) ---- */
+  function startWatcher() {
+    if (watchTimer) return;
+    watchTimer = setInterval(watchTick, 2000);
+  }
+  function watchTick() {
+    if (document.hidden) return;
+    if (!base() || state.socialUnsupported) return;
+    var now = Date.now();
+    if (state.tab === 'chat') {
+      if (now - lastChatPollAt >= CHAT_TAB_MS) { lastChatPollAt = now; fetchChat(false); }
+      return;
+    }
+    if (!state.chatAlert.enabled) return;
+    if (now - lastAlertPollAt >= CHAT_ALERT_MS) { lastAlertPollAt = now; fetchChat(false); }
+  }
+  /** 화면으로 돌아왔을 때 바로 확인(같은 순간에 여러 번 불려도 3초 안에서는 한 번만). */
+  function checkChatOnReturn() {
+    if (document.hidden || !base() || state.socialUnsupported) return;
+    var now = Date.now();
+    if (now - lastAlertPollAt < 3000) return;
+    lastAlertPollAt = now;
+    if (state.tab === 'chat') lastChatPollAt = now;
+    fetchChat(false);
+  }
+
+  /* 점검(테스트)용 최소 노출 — 화면 동작에는 쓰지 않는다. */
+  window.__ourcalChatAlert = {
+    plan: chatAlertPlan,
+    oneLine: chatAlertOneLine,
+    isMine: isMyAuthor,
+    TITLE: CHAT_ALERT_TITLE,
+    MAX: CHAT_ALERT_MAX,
+    state: function () {
+      return {
+        enabled: state.chatAlert.enabled, baseline: state.chatAlert.baseline, init: state.chatAlert.init,
+        chatSeq: state.chatSeq, readSeq: state.readSeq, myName: state.myName, tab: state.tab,
+        lastAt: state.chatAlert.lastAt, lastBody: state.chatAlert.lastBody
+      };
+    }
+  };
 
   /* ======================================================================
    * 7. 날씨 (Open-Meteo, 대구)
@@ -1629,6 +1971,7 @@ nav.tabs button .badge.n{min-width:16px;height:16px;font-size:10px;line-height:1
     $('stStatus').textContent = state.lastSyncMsg ? (state.lastSyncMsg + (state.lastSyncAt ? ' · ' + timeLabel(state.lastSyncAt) : '')) : '아직 연결하지 않았습니다.';
     renderMembers();
     renderSocialNotice();
+    updateChatAlertUI();
     openSheet('sheetSettings');
   }
   function settingsSave() {
@@ -1738,26 +2081,23 @@ nav.tabs button .badge.n{min-width:16px;height:16px;font-size:10px;line-height:1
     // 달력 탭이 아니면 ‹ › 오늘 버튼이 숨으므로, 오른쪽 ↻ ⚙ 폭만큼 왼쪽을 채워 제목을 가운데로 맞춘다
     $('monthTitle').style.paddingLeft = isCal ? '' : '80px';
     if (isChat) {
+      hideChatBanner();
       markChatRead();
       renderChat();
       var box = $('chatScroll');
       box.scrollTop = box.scrollHeight;
+      lastChatPollAt = Date.now();
       fetchChat(false);
-      startPolling();
-    } else {
-      stopPolling();
     }
+    if (!isChat && !isTv) lastAlertPollAt = 0;
     if (isTv) renderTv();
   }
   function startPolling() {
-    stopPolling();
-    pollTimer = setInterval(function () {
-      if (document.hidden) return;
-      if (state.tab === 'chat') fetchChat(false);
-    }, 6000);
+    // 채팅 탭·다른 탭 모두 하나의 감시기(watchTick)가 확인 주기를 나눠 갖는다.
+    startWatcher();
   }
   function stopPolling() {
-    if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    if (watchTimer) { clearInterval(watchTimer); watchTimer = null; }
   }
 
   /* ======================================================================
@@ -1902,6 +2242,9 @@ nav.tabs button .badge.n{min-width:16px;height:16px;font-size:10px;line-height:1
         return;
       }
       if (t.id === 'btnPing') { pingServer(); return; }
+      if (t.id === 'stChatAlert') { toggleChatAlert(); return; }
+      if (t.id === 'btnNotifPerm') { requestNotifPermission(); return; }
+      if (t.id === 'btnNotifTest') { testChatAlert(); return; }
       if (t.id === 'btnSyncNow') { syncCalendar(true).then(function (r) { if (r.ok) toast('동기화했습니다'); }); return; }
       if (t.id === 'btnCopyInvite') { copyInvite(); return; }
       if (t.id === 'btnPasteInvite') { pasteInvite(); return; }
@@ -1918,6 +2261,11 @@ nav.tabs button .badge.n{min-width:16px;height:16px;font-size:10px;line-height:1
     });
 
     $('chatSend').addEventListener('click', sendChat);
+    $('chatAlertOpen').addEventListener('click', openChatFromBanner);
+    $('chatAlertClose').addEventListener('click', function (ev) { ev.stopPropagation(); hideChatBanner(); });
+    // 알림음은 사용자가 화면을 한 번 만진 뒤부터 울릴 수 있다(브라우저 정책).
+    document.addEventListener('pointerdown', unlockAudio, { once: true });
+    document.addEventListener('keydown', unlockAudio, { once: true });
     $('tvSearch').addEventListener('input', function () { state.tv.q = this.value; renderTv(); });
 
     $('tabCalendar').addEventListener('click', function () { showTab('calendar'); });
@@ -1929,11 +2277,12 @@ nav.tabs button .badge.n{min-width:16px;height:16px;font-size:10px;line-height:1
     });
 
     document.addEventListener('visibilitychange', function () {
-      if (!document.hidden) {
-        if (Date.now() - state.lastSyncAt > 60000) syncCalendar(false);
-        if (state.tab === 'chat') fetchChat(false);
-      }
+      if (document.hidden) return;
+      if (Date.now() - state.lastSyncAt > 60000) syncCalendar(false);
+      checkChatOnReturn();   // 화면으로 돌아오면 바로 새 채팅 확인
     });
+    window.addEventListener('focus', checkChatOnReturn);
+    window.addEventListener('pageshow', function (ev) { if (ev.persisted) checkChatOnReturn(); });
   }
   function openChannelSheet() {
     $('chName').value = '';
@@ -1962,6 +2311,7 @@ nav.tabs button .badge.n{min-width:16px;height:16px;font-size:10px;line-height:1
     cacheEls();
     load();
     loadTv();
+    loadChatAlert();
     loadWeatherCache();
     if (!state.clientId) { state.clientId = uid(); save(); }
     var t = today();
@@ -1984,6 +2334,10 @@ nav.tabs button .badge.n{min-width:16px;height:16px;font-size:10px;line-height:1
           save(); renderSocialNotice();
         }
         return syncCalendar(false);
+      }).then(function () {
+        // 첫 getChat: 과거 채팅을 울리지 않고 기준선만 세운다.
+        if (socialReady()) return fetchChat(false);
+        return null;
       })
         .catch(function (err) {
           state.lastSyncMsg = '연결 실패: ' + (err.message || '알 수 없는 오류');
@@ -1991,6 +2345,7 @@ nav.tabs button .badge.n{min-width:16px;height:16px;font-size:10px;line-height:1
         });
     }
     fetchWeather();
+    startPolling();   // 채팅 탭이 아니어도 화면이 떠 있는 동안 새 채팅을 살린다
 
     // 화면이 보이는 동안 3분마다 자동 동기화(앱은 15분, 웹은 열려 있을 때만)
     setInterval(function () {
@@ -1998,10 +2353,15 @@ nav.tabs button .badge.n{min-width:16px;height:16px;font-size:10px;line-height:1
       if (Date.now() - state.lastSyncAt > 3 * 60000) syncCalendar(false);
     }, 60000);
 
-    // 서비스 워커(오프라인 껍데기)
-    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    // 서비스 워커(오프라인 껍데기·시스템 알림) — https 또는 로컬 점검(localhost)
+    var swHost = location.hostname;
+    var swOk = location.protocol === 'https:' || swHost === 'localhost' || swHost === '127.0.0.1';
+    if ('serviceWorker' in navigator && swOk) {
       window.addEventListener('load', function () {
         navigator.serviceWorker.register('sw.js').catch(function () { /* 없어도 동작 */ });
+      });
+      navigator.serviceWorker.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ourcal-open-chat') { hideChatBanner(); showTab('chat'); }
       });
     }
     window.addEventListener('beforeunload', saveNow);

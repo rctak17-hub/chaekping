@@ -4,7 +4,7 @@
  * - 서버(Apps Script)·날씨(Open-Meteo) 응답은 절대 캐시하지 않는다(항상 최신).
  * - 화면(HTML)은 네트워크 우선: 새 버전이 올라오면 다음 실행에 바로 반영된다.
  */
-var CACHE = 'ourcal-web-v1';
+var CACHE = 'ourcal-web-v2';
 var SHELL = [
   './',
   './index.html',
@@ -64,6 +64,26 @@ self.addEventListener('fetch', function (event) {
         }
         return res;
       });
+    })
+  );
+});
+
+/* 새 채팅 알림을 누르면 앱을 앞으로 올리고 채팅 탭으로 보낸다. */
+self.addEventListener('notificationclick', function (event) {
+  event.notification.close();
+  var target = new URL('./?tab=chat', self.location.href).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+      for (var i = 0; i < list.length; i++) {
+        var c = list[i];
+        if (c.url.indexOf(self.registration.scope) !== 0) continue;
+        return c.focus().then(function (client) {
+          if (client && client.postMessage) client.postMessage({ type: 'ourcal-open-chat' });
+          return client;
+        });
+      }
+      if (self.clients.openWindow) return self.clients.openWindow(target);
+      return null;
     })
   );
 });
