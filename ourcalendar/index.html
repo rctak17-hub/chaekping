@@ -655,6 +655,7 @@ nav.tabs button .badge.n{min-width:16px;height:16px;font-size:10px;line-height:1
   var lastChatPollAt = 0;
   var lastAlertPollAt = 0;
   var bannerTimer = null;
+  var chatFetchBusy = false;
   var audioCtx = null;
 
   /* ======================================================================
@@ -1117,8 +1118,11 @@ nav.tabs button .badge.n{min-width:16px;height:16px;font-size:10px;line-height:1
   }
   function fetchChat(full) {
     if (!base() || state.socialUnsupported) return Promise.resolve({ ok: false });
+    // 주기 확인과 화면 복귀 확인이 겹치면 같은 메시지를 두 번 알릴 수 있다. 한 번에 하나만.
+    if (chatFetchBusy) return Promise.resolve({ ok: false, busy: true });
+    chatFetchBusy = true;
     var since = full ? 0 : state.chatFetchSeq;
-    return apiGet('getChat', { since: since }, 15000).then(function (resp) {
+    var job = apiGet('getChat', { since: since }, 15000).then(function (resp) {
       if (resp && resp.ok === false) { markUnsupported(resp); return { ok: false }; }
       var changed = mergeChat(resp.messages);
       var serverSeq = Number(resp.chatSeq) || 0;
@@ -1132,6 +1136,7 @@ nav.tabs button .badge.n{min-width:16px;height:16px;font-size:10px;line-height:1
       renderBadges();
       return { ok: true, changed: changed, alert: alert };
     }).catch(function () { return { ok: false }; });
+    return job.then(function (r) { chatFetchBusy = false; return r; }, function (e) { chatFetchBusy = false; throw e; });
   }
   function mergeChat(list) {
     if (!Array.isArray(list)) return false;
@@ -1273,6 +1278,10 @@ nav.tabs button .badge.n{min-width:16px;height:16px;font-size:10px;line-height:1
     $('chatAlertTitle').textContent = title || '새 채팅';
     $('chatAlertText').textContent = text || '';
     box.hidden = false;
+    // 다시 떠도 미끄러져 내려오는 동작이 보이게
+    box.style.animation = 'none';
+    void box.offsetWidth;
+    box.style.animation = '';
     clearTimeout(bannerTimer);
     bannerTimer = setTimeout(hideChatBanner, 9000);
   }
