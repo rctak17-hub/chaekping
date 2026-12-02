@@ -1,0 +1,25 @@
+{
+  "name": "우리책 — 읽고 듣는 우리들의 무료 책방",
+  "short_name": "우리책",
+  "description": "무료 전자책·오디오북·도서관을 한곳에 모으고, 한국 명작 단편과 시를 직접 읽고 낭독으로 들을 수 있는 무료 책방.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#f3ead9",
+  "theme_color": "#f3ead9",
+  "categories": ["books", "education", "lifestyle"],
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "오디오북 듣기", "url": "./#audio", "description": "추천 오디오북으로 바로 가기" },
+    { "name": "명작 서재", "url": "./#library", "description": "한국 명작 단편과 시 읽기" }
+  ]
+}

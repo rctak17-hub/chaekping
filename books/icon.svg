@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="우리책">
+  <rect width="512" height="512" rx="112" fill="#8a4b2a"/>
+  <ellipse cx="256" cy="60" rx="330" ry="200" fill="#ffebc8" opacity="0.16"/>
+  <g>
+    <polygon points="252,148 152,130 152,354 252,376" fill="#fcf3e2"/>
+    <polygon points="260,148 360,130 360,354 260,376" fill="#fcf3e2"/>
+    <polygon points="252,148 152,130 152,164 252,186" fill="#eedcc1"/>
+    <polygon points="260,148 360,130 360,164 260,186" fill="#eedcc1"/>
+    <line x1="256" y1="148" x2="256" y2="376" stroke="#fffaf0" stroke-width="6"/>
+    <g stroke="#b08c62" stroke-width="7" stroke-linecap="round">
+      <line x1="170" y1="212" x2="238" y2="222"/>
+      <line x1="170" y1="246" x2="238" y2="256"/>
+      <line x1="170" y1="280" x2="238" y2="290"/>
+      <line x1="170" y1="314" x2="238" y2="324"/>
+      <line x1="274" y1="222" x2="342" y2="212"/>
+      <line x1="274" y1="256" x2="342" y2="246"/>
+      <line x1="274" y1="290" x2="342" y2="280"/>
+      <line x1="274" y1="324" x2="342" y2="314"/>
+    </g>
+    <polygon points="322,136 350,136 350,290 336,270 322,290" fill="#d69650"/>
+  </g>
+</svg>
