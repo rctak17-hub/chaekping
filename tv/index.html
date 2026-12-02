@@ -85,7 +85,9 @@
     border-radius:var(--radius); overflow:hidden; border:1px solid var(--line);
     box-shadow:0 18px 40px rgba(0,0,0,.45);
   }
-  .stage video{position:absolute; inset:0; width:100%; height:100%; background:#000; display:block}
+  .stage video{position:absolute; inset:0; width:100%; height:100%; background:#000; display:block;
+    visibility:hidden; transition:visibility .15s}
+  .stage.playing video{visibility:visible}
   .stage iframe{position:absolute; inset:0; width:100%; height:100%; border:0; background:#000}
   .overlay{
     position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
@@ -136,6 +138,12 @@
   .pmeta .t{min-width:0; flex:1}
   .pmeta .n{font-size:14.5px; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
   .pmeta .g{font-size:11.5px; color:var(--dim2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .tips{display:none; margin-top:14px; gap:8px; flex-direction:column}
+  @media (min-width:920px){ .tips{display:flex} }
+  .tip{display:flex; gap:10px; font-size:12px; color:var(--dim2); line-height:1.55;
+    background:rgba(255,255,255,.025); border:1px solid rgba(35,48,66,.8); border-radius:11px; padding:9px 11px}
+  .tip b{color:var(--dim); flex:0 0 auto; font-weight:800}
+  .tip span b{color:#c9d6e8}
   .psrc{
     margin-top:8px; display:flex; gap:8px; align-items:center; padding:7px 9px;
     background:rgba(255,255,255,.03); border:1px solid var(--line); border-radius:10px;
@@ -161,6 +169,7 @@
 
   .chips{display:flex; gap:7px; overflow-x:auto; padding:2px 0 8px; scrollbar-width:none; -webkit-overflow-scrolling:touch}
   .chips::-webkit-scrollbar{display:none}
+  @media (min-width:920px){ .chips{flex-wrap:wrap; overflow:visible} }
   .chip{
     flex:0 0 auto; padding:7px 12px; border-radius:999px; white-space:nowrap;
     background:var(--card); border:1px solid var(--line); color:var(--dim);
@@ -219,11 +228,12 @@
   .scrim.on{opacity:1; pointer-events:auto}
   .sheet{
     position:fixed; z-index:61; left:0; right:0; bottom:0; transform:translateY(102%);
+    visibility:hidden;
     background:var(--bg2); border-top:1px solid var(--line); border-radius:20px 20px 0 0;
-    padding:8px 16px calc(18px + var(--sab)); transition:transform .24s cubic-bezier(.2,.8,.2,1);
+    padding:8px 16px calc(18px + var(--sab)); transition:transform .24s cubic-bezier(.2,.8,.2,1), visibility .24s;
     max-height:82dvh; overflow:auto;
   }
-  .sheet.on{transform:translateY(0)}
+  .sheet.on{transform:translateY(0); visibility:visible}
   @media (min-width:920px){
     .sheet{left:50%; right:auto; bottom:auto; top:50%; width:440px; transform:translate(-50%,-46%) scale(.97);
       border-radius:20px; border:1px solid var(--line); opacity:0; transition:all .2s}
@@ -299,6 +309,11 @@
         <button class="icobtn" id="btnFav" aria-label="즐겨찾기" title="즐겨찾기">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="m12 3.6 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.5 9.8l5.9-.9L12 3.6Z"/></svg>
         </button>
+      </div>
+      <div class="tips">
+        <div class="tip"><b>☆ 즐겨찾기</b><span>채널 오른쪽 별을 누르면 위쪽 <b>★ 즐겨찾기</b> 탭에 담깁니다.</span></div>
+        <div class="tip"><b>http 채널</b><span>HTTPS 페이지에서는 브라우저가 http 영상을 막습니다. <b>새 탭에서 열기</b>로 보세요.</span></div>
+        <div class="tip"><b>홈 화면에 추가</b><span>휴대폰 브라우저 메뉴에서 <b>홈 화면에 추가</b>를 누르면 앱처럼 열립니다.</span></div>
       </div>
       <div class="psrc" id="psrc" hidden>
         <span id="psrcUrl"></span>
@@ -613,6 +628,7 @@ function linkOverlay(c){
 
 /* ---------- playback ---------- */
 function teardown(){
+  el.stage.classList.remove('playing');
   if (state.timer){ clearTimeout(state.timer); state.timer = null; }
   if (state.hls){ try{ state.hls.destroy(); }catch(e){} state.hls = null; }
   el.stage.querySelectorAll('iframe').forEach(f => f.remove());
@@ -652,6 +668,9 @@ function play(c){
 
   try{ history.replaceState(null, '', '#' + encodeURIComponent(c.id)); }catch(e){}
   const httpsPage = location.protocol === 'https:';
+  if (window.innerWidth < 920){
+    try{ el.stage.scrollIntoView({ behavior:'smooth', block:'start' }); }catch(e){}
+  }
   if (c.kind === 'yt' && c.yt){ ytOverlay(c); return; }
   if (c.kind === 'link'){ linkOverlay(c); return; }
   if (c.insecure && httpsPage){ blockedOverlay(c); return; }
@@ -686,6 +705,7 @@ function startHls(c, forced){
     if (state.timer){ clearTimeout(state.timer); state.timer = null; }
     hideOverlay();
     el.mute.classList.remove('on');
+    el.stage.classList.add('playing');
   };
   el.video.onplaying = onPlaying;
   el.video.onerror = () => {
