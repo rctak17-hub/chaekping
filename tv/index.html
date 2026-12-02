@@ -695,10 +695,11 @@ function startHls(c, forced){
   const startClock = () => {
     if (state.timer) clearTimeout(state.timer);
     state.timer = setTimeout(() => {
-      if (el.video.readyState === 0 && (!state.hls || state.hls.levels.length === 0)){
-        failOverlay(c, '18초 동안 응답이 없어요', '서버가 꺼져 있거나 주소가 만료됐을 수 있어요.');
+      if (el.video.readyState < 2){
+        failOverlay(c, '15초 안에 재생이 시작되지 않았어요',
+          '서버 응답이 느리거나 주소가 만료됐거나, 이 기기에서 코덱을 지원하지 않을 수 있어요.');
       }
-    }, 18000);
+    }, 15000);
   };
 
   const onPlaying = () => {
@@ -708,6 +709,10 @@ function startHls(c, forced){
     el.stage.classList.add('playing');
   };
   el.video.onplaying = onPlaying;
+  el.video.onwaiting = () => {
+    if (!el.stage.classList.contains('playing')) return;
+    setOverlay(`<div class="spin"></div><div class="ov-t">${esc(c.name)}</div><div class="ov-s">잠시 끊겼어요 — 다시 이어가는 중…</div>`);
+  };
   el.video.onerror = () => {
     const err = el.video.error;
     let code = err ? err.code : 0;
@@ -732,7 +737,7 @@ function startHls(c, forced){
 
   if (nativeHls && (isSafari || !window.MediaSource || !window.Hls || !window.Hls.isSupported())){
     el.video.src = url;
-    el.video.onloadedmetadata = () => { hideOverlay(); tryAutoplay(); };
+    el.video.onloadedmetadata = () => { tryAutoplay(); };
     startClock();
     tryAutoplay();
     return;
@@ -755,7 +760,7 @@ function startHls(c, forced){
       failOverlay(c, msg, hint);
     };
     hls.on(window.Hls.Events.MEDIA_ATTACHED, () => hls.loadSource(url));
-    hls.on(window.Hls.Events.MANIFEST_PARSED, () => { hideOverlay(); tryAutoplay(); });
+    hls.on(window.Hls.Events.MANIFEST_PARSED, () => { tryAutoplay(); });
     hls.on(window.Hls.Events.ERROR, (_, data) => {
       if (!data.fatal) return;
       let msg = '스트림을 불러오지 못했어요', hint = '';
