@@ -578,6 +578,118 @@
     $('btnAuto').textContent = S.timers.auto ? '❚❚ 일시정지' : '▶ 자동 재생';
   }
 
+  /* ---------------- 선수자료 기준일 · 새로고침 ---------------- */
+  var lastChecked = null;
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function fmtWhen(d) {
+    if (!(d instanceof Date) || isNaN(d.getTime())) return '—';
+    var now = new Date();
+    var hm = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    if (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate()) return hm;
+    return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hm;
+  }
+  function markChecked(d) {
+    lastChecked = d;
+    try { localStorage.setItem('kbo-sim-data-checked', d.toISOString()); } catch (e) { }
+    updateDataInfo();
+  }
+  function updateDataInfo() {
+    var m = D.meta || {};
+    var season = m.season || '2026 정규시즌';
+    $('seasonTag').textContent = season;
+    $('dataCollected').textContent = m.collectedAt || '—';
+    $('dataRoster').textContent = '타자 ' + nf(D.hitters.length) + ' · 투수 ' + nf(D.pitchers.length);
+    $('dataChecked').textContent = lastChecked ? fmtWhen(lastChecked) : '—';
+    $('creditData').textContent = '데이터: KBO 공식 기록실 ' + season +
+      ' · 10개 구단 타자 ' + nf(D.hitters.length) + '명 / 투수 ' + nf(D.pitchers.length) + '명 · ' +
+      (m.collectedAt || '') + ' 수집';
+    document.title = 'KBO 승부 시뮬레이터 · ' + season;
+  }
+
+  // 새 data.json을 메모리(KBO_DATA)에 반영하고 화면·설정을 다시 맞춘다
+  function applyData(nd) {
+    D = nd;
+    TEAMS = D.teams;
+    TB = {};
+    TEAM_LIST = TEAMS.map(function (t) { TB[t.code] = t; return t; });
+    HIT = {}; PIT = {};
+    D.hitters.forEach(function (h) { (HIT[h.team] || (HIT[h.team] = [])).push(h); });
+    D.pitchers.forEach(function (p) { (PIT[p.team] || (PIT[p.team] = [])).push(p); });
+    Object.keys(HIT).forEach(function (k) { HIT[k].sort(function (a, b) { return b.pa - a.pa; }); });
+    Object.keys(PIT).forEach(function (k) { PIT[k].sort(function (a, b) { return b.ip - a.ip; }); });
+    HIT_BY_PID = {}; PIT_BY_PID = {};
+    D.hitters.forEach(function (h) { HIT_BY_PID[h.pid] = h; });
+    D.pitchers.forEach(function (p) { PIT_BY_PID[p.pid] = p; });
+    YEAR = (D.meta.season || '2026').slice(0, 4);
+    probCache = {};
+
+    if (!TB[S.away]) S.away = 'SK';
+    if (!TB[S.home] || S.home === S.away) S.home = (S.away === 'SS' ? 'SK' : 'SS');
+    TEAM_LIST.forEach(function (t) {
+      var code = t.code;
+      var lu = (S.lineup[code] || []).filter(function (pid) { return HIT_BY_PID[pid]; });
+      S.lineup[code] = lu.length === 9 ? lu : defaultLineup(code);
+      if (!PIT_BY_PID[S.starter[code]]) S.starter[code] = defaultStarter(code);
+      var bp = (S.bullpen[code] || []).filter(function (pid) { return PIT_BY_PID[pid]; });
+      S.bullpen[code] = bp.length ? bp : defaultBullpen(code);
+    });
+    saveSettings();
+    fillSelects(); syncTeamSelects();
+
+    if (S.g && !S.g.finished) {
+      // 진행 중인 경기는 그대로 이어가고, 다음 타석부터 새 기록으로 계산
+      ['away', 'home'].forEach(function (side) {
+        var code = side === 'away' ? S.g.away : S.g.home;
+        var cur = S.g.pitcher[side];
+        if (!cur || !PIT_BY_PID[cur.pid]) S.g.pitcher[side] = PIT_BY_PID[S.starter[code]] || PIT[code][0];
+      });
+      if (S.plate && !S.plate.result) S.plate = makePlate(S.g);
+      renderAll();
+    } else {
+      resetGame(true);
+    }
+    if (!$('modal').classList.contains('hidden')) openSetup();
+    $('pitModal').classList.add('hidden');
+    if (S.mode !== 1) syncMultiHeader();
+    updateDataInfo();
+  }
+
+  function refreshData() {
+    if (dataBusy) return;
+    if (location.protocol === 'file:') {
+      toast('웹(https)에서 열었을 때 새로고침할 수 있습니다');
+      return;
+    }
+    var btn = $('btnRefreshData');
+    dataBusy = true;
+    btn.disabled = true;
+    btn.classList.add('busy');
+    btn.innerHTML = '<span class="sp"></span>불러오는 중…';
+    fetch('data.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(function (nd) {
+        if (!nd || !nd.teams || nd.teams.length !== 10 || !nd.hitters || !nd.hitters.length || !nd.pitchers || !nd.pitchers.length) {
+          throw new Error('자료 형식이 올바르지 않습니다');
+        }
+        applyData(nd);
+        markChecked(new Date());
+        toast('최신 선수자료 반영 완료 · 수집일시 ' + (D.meta.collectedAt || '—'));
+      })
+      .catch(function (e) {
+        toast('선수자료 새로고침 실패 · ' + ((e && e.message) || '네트워크 오류'));
+      })
+      .then(function () {
+        dataBusy = false;
+        btn.disabled = false;
+        btn.classList.remove('busy');
+        btn.innerHTML = '↻ 선수자료 새로고침';
+      });
+  }
+  var dataBusy = false;
+
   /* ---------------- 라이브 진행 ---------------- */
   function stepOnce() {
     var g = S.g;
@@ -1065,6 +1177,8 @@
     fillSelects(); syncTeamSelects();
     $('selAway').onchange = onTeamChange;
     $('selHome').onchange = onTeamChange;
+    $('btnRefreshData').onclick = refreshData;
+    markChecked(new Date());
 
     $('modes').onclick = function (e) {
       var b = e.target.closest('button[data-mode]');

@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0b0d">
 <title>KBO 승부 시뮬레이터</title>
-<link rel="stylesheet" href="style.css?v=15">
-<script src="data.js?v=15"></script>
+<link rel="stylesheet" href="style.css?v=16">
+<script src="data.js?v=16"></script>
 </head>
 <body>
 <div class="app">
@@ -15,7 +15,7 @@
     <div class="brand">
       <span class="logo">⚾</span>
       <h1>KBO 승부 시뮬레이터</h1>
-      <span class="season">2026 정규시즌</span>
+      <span class="season" id="seasonTag">2026 정규시즌</span>
     </div>
     <nav class="modes" id="modes">
       <button data-mode="1" class="on">1경기</button>
@@ -24,6 +24,14 @@
       <button data-mode="10000">10,000경기</button>
     </nav>
   </header>
+
+  <div class="databar" id="databar">
+    <span class="dchip"><i class="dt"></i>데이터 기준일 <b id="dataCollected">—</b></span>
+    <span class="dchip">선수 <b id="dataRoster">—</b></span>
+    <span class="dchip">마지막 확인 <b id="dataChecked">—</b></span>
+    <span class="grow"></span>
+    <button class="btn refresh" id="btnRefreshData" title="KBO 기록실의 최신 선수자료를 지금 불러옵니다">↻ 선수자료 새로고침</button>
+  </div>
 
   <div class="matchup">
     <label class="tsel" title="원정팀">
@@ -176,7 +184,7 @@
     </div>
   </section>
 
-  <div class="credit">- Hong's Soft -<br><span style="letter-spacing:0;font-weight:600;color:#40434a">데이터: KBO 공식 기록실 2026 KBO 정규시즌(구단당 144경기) · 10개 구단 타자 214명 / 투수 256명 · 2026.12.13 수집</span></div>
+  <div class="credit">- Hong's Soft -<br><span id="creditData" style="letter-spacing:0;font-weight:600;color:#40434a">데이터: KBO 공식 기록실</span></div>
 </div>
 
 <!-- ============ 하단 컨트롤 ============ -->
@@ -233,6 +241,6 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="app.js?v=15"></script>
+<script src="app.js?v=16"></script>
 </body>
 </html>
