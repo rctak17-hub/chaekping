@@ -840,7 +840,7 @@
     var bpHtml = d.bp.map(function (pid, i) {
       var p = PIT_BY_PID[pid];
       return '<div class="bp-item"><span class="ord">' + (i + 1) + '</span>' +
-        '<span><span class="nm">' + esc(p.name) + '</span> <span class="st">' + roleKo(p.role) + ' · ERA ' + (p.era ? p.era.toFixed(2) : '-') + ' · ' + p.ip + '이닝</span></span>' +
+        '<span><span class="nm">' + esc(p.name) + '</span> <span class="st">' + roleKo(p.role) + ' · ERA ' + (p.era ? p.era.toFixed(2) : '-') + ' · ' + ipStr(p.ip) + '이닝</span></span>' +
         '<span class="mv"><button data-bup="' + i + '"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
         '<button data-bdown="' + i + '"' + (i === d.bp.length - 1 ? ' disabled' : '') + '>▼</button>' +
         '<button data-bdel="' + i + '">✕</button></span></div>';
