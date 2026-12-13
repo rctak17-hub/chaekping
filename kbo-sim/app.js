@@ -277,7 +277,7 @@
     }
 
     g.idx[plate.side]++;
-    plate.result = { o: o, runs: st.runs, dp: st.dp };
+    plate.result = { o: o, runs: st.runs, dp: st.dp, outs: Math.min(g.outs, 3) };
     g.last = plate;
 
     if (live) {
@@ -451,7 +451,7 @@
       var sub = [];
       if (p.result.runs > 0) sub.push(p.result.runs + '점 득점!');
       if (p.result.dp) sub.push('2아웃');
-      sub.push(g.outs + '아웃');
+      sub.push((p.result.outs != null ? p.result.outs : g.outs) + '아웃');
       $('rcSub').textContent = sub.join(' · ');
     } else {
       rc.classList.add('empty');
