@@ -447,8 +447,8 @@
       $('rcSub').textContent = sub.join(' · ');
     } else {
       rc.classList.add('empty');
-      $('rcMain').textContent = '경기 시작';
-      $('rcSub').textContent = '다음 타석을 눌러 시작';
+      $('rcMain').textContent = p ? '타석 준비' : '경기 시작';
+      $('rcSub').textContent = '다음 타석 버튼으로 진행';
     }
   }
 
@@ -584,7 +584,9 @@
     if (!g || g.finished) return false;
     var p = S.plate;
     if (!p || p.result) { p = makePlate(g); S.plate = p; }
+    var keyBefore = g.inning + g.half;
     advance(g, p, true);
+    if (!g.finished && (g.inning + g.half) !== keyBefore) S.plate = makePlate(g);
     return true;
   }
 
