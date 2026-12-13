@@ -522,7 +522,7 @@
 
   function renderKey() {
     var g = S.g;
-    var side = batSide(g);
+    var side = S.plate ? S.plate.side : batSide(g);
     var code = sideName(g, side);
     var pid = keyPidFor(code);
     var kp = HIT_BY_PID[pid];
