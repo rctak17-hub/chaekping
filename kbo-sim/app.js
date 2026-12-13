@@ -581,7 +581,7 @@
   }
 
   function syncButtons() {
-    var g = S.g, over = g.finished;
+    var g = S.g, over = !g || g.finished;
     ['btnPA', 'btnInning', 'btnEnd', 'btnPit'].forEach(function (id) { $(id).disabled = over; });
     $('btnAuto').textContent = S.timers.auto ? '❚❚ 일시정지' : '▶ 자동 재생';
   }
