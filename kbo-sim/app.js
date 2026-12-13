@@ -739,6 +739,26 @@
     $('rankNote').textContent = show.length + '개 점수';
   }
 
+  function syncMultiHeader() {
+    $('mRecAwayName').textContent = TB[S.away].name;
+    $('mRecHomeName').textContent = TB[S.home].name;
+    $('mRecAwayDot').style.background = TB[S.away].bar;
+    $('mRecHomeDot').style.background = TB[S.home].bar;
+  }
+
+  function clearMultiUI() {
+    $('rankTable').innerHTML = '';
+    $('mTopScore').textContent = '—'; $('mTotalRuns').textContent = '—'; $('mMaxRuns').textContent = '—';
+    $('mRecAwayW').textContent = '0'; $('mRecHomeW').textContent = '0'; $('mRecDraw').textContent = '0';
+    $('mRecAwayP').textContent = '—'; $('mRecHomeP').textContent = '—';
+    $('mRecAwayRpg').textContent = '0.00'; $('mRecHomeRpg').textContent = '0.00';
+    $('mRecBarA').style.width = '50%'; $('mRecBarB').style.width = '50%';
+    $('multiRecNote').textContent = '—';
+    $('rankNote').textContent = 'TOP 10';
+    $('progInfo').textContent = '대기'; $('progFill').style.width = '0%';
+    syncMultiHeader();
+  }
+
   /* ---------------- 모드 전환 ---------------- */
   function setMode(m) {
     S.mode = m;
@@ -756,13 +776,7 @@
       $('multiSub').textContent = '같은 라인업·투수 조합으로 반복';
       $('btnRunMulti').textContent = nf(m) + '경기 시뮬레이션 실행';
       $('btnRunMulti2').textContent = nf(m) + '경기 실행';
-      $('multiRecNote').textContent = '—';
-      $('progInfo').textContent = '대기';
-      $('progFill').style.width = '0%';
-      $('rankTable').innerHTML = '';
-      $('mTopScore').textContent = '—';
-      $('mTotalRuns').textContent = '—';
-      $('mMaxRuns').textContent = '—';
+      if (S.mode !== 1) { syncMultiHeader(); }
     } else {
       renderAll();
     }
@@ -932,6 +946,7 @@
     saveSettings();
     $('modal').classList.add('hidden');
     syncTeamSelects();
+    clearMultiUI();
     resetGame(true);
     toast('라인업·투수를 적용했습니다');
   }
@@ -1004,6 +1019,7 @@
       if (!S.bullpen[code] || !S.bullpen[code].length) S.bullpen[code] = defaultBullpen(code);
     });
     syncTeamSelects();
+    clearMultiUI();
     saveSettings();
     resetGame(true);
   }
@@ -1064,14 +1080,7 @@
     $('btnReset').onclick = function () { resetGame(); };
     $('btnClosePit').onclick = $('btnClosePit2').onclick = function () { $('pitModal').classList.add('hidden'); };
     $('btnRunMulti').onclick = $('btnRunMulti2').onclick = function () { runMulti(S.mode); };
-    $('btnClearMulti').onclick = function () {
-      $('rankTable').innerHTML = ''; $('mTopScore').textContent = '—'; $('mTotalRuns').textContent = '—';
-      $('mMaxRuns').textContent = '—'; $('mRecAwayW').textContent = '0'; $('mRecHomeW').textContent = '0';
-      $('mRecDraw').textContent = '0'; $('mRecAwayP').textContent = '—'; $('mRecHomeP').textContent = '—';
-      $('mRecAwayRpg').textContent = '0.00'; $('mRecHomeRpg').textContent = '0.00';
-      $('progInfo').textContent = '대기'; $('progFill').style.width = '0%';
-      toast('결과를 지웠습니다');
-    };
+    $('btnClearMulti').onclick = function () { clearMultiUI(); toast('결과를 지웠습니다'); };
     $('btnResetRec').onclick = function () {
       delete S.record[S.away + '-' + S.home];
       S.teamStats = {};
