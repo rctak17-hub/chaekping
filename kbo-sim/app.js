@@ -101,10 +101,10 @@
       var bf = ((p.bb + p.hbp) / tbf) / PL.bb;
       var hf = (p.hr / tbf) / PL.hr;
       var af = (p.h / tbf) / PL.hit;
-      so *= Math.pow(clamp(kf, 0.45, 1.9), 0.70);
-      bb *= Math.pow(clamp(bf, 0.45, 2.0), 0.60);
-      hr *= Math.pow(clamp(hf, 0.25, 2.4), 0.75);
-      var fh = Math.pow(clamp(af, 0.62, 1.50), 0.60);
+      so *= Math.pow(clamp(kf, 0.45, 1.9), 0.55);
+      bb *= Math.pow(clamp(bf, 0.45, 2.0), 0.50);
+      hr *= Math.pow(clamp(hf, 0.25, 2.4), 0.70);
+      var fh = Math.pow(clamp(af, 0.62, 1.50), 0.55);
       s *= fh; d *= fh; t *= fh;
       // 좌/우 상성
       var adv = 0;
@@ -175,56 +175,47 @@
 
   function applyOutcome(g, o, batter) {
     var b1 = g.bases[0], b2 = g.bases[1], b3 = g.bases[2];
-    g.bases = [null, null, null];
+    var n1 = null, n2 = null, n3 = null;
     var runs = 0, dp = false;
-    function R(n) { runs += n; }
 
     if (o === '안타') {
-      if (b3) R(1);
-      if (b2) { if (rnd() < 0.62) R(1); else g.bases[2] = b2; }
-      if (b1) { if (rnd() < 0.30) { if (g.bases[2]) R(1); else g.bases[2] = b1; } else g.bases[1] = b1; }
-      g.bases[0] = mkRunner(batter);
+      if (b3) { if (rnd() < 0.98) runs++; else n3 = b3; }
+      if (b2) { if (rnd() < 0.70) runs++; else n3 = b2; }
+      if (b1) { if (rnd() < 0.27 && !n3) n3 = b1; else if (!n2) n2 = b1; }
+      n1 = mkRunner(batter);
     } else if (o === '2루타') {
-      if (b3) R(1);
-      if (b2) R(1);
-      if (b1) { if (rnd() < 0.44) R(1); else g.bases[2] = b1; }
-      g.bases[1] = mkRunner(batter);
+      if (b3) runs++;
+      if (b2) { if (rnd() < 0.85) runs++; else n3 = b2; }
+      if (b1) { if (rnd() < 0.48) runs++; else if (!n3) n3 = b1; }
+      n2 = mkRunner(batter);
     } else if (o === '3루타') {
-      if (b3) R(1); if (b2) R(1); if (b1) R(1);
-      g.bases[2] = mkRunner(batter);
+      runs += (b3 ? 1 : 0) + (b2 ? 1 : 0) + (b1 ? 1 : 0);
+      n3 = mkRunner(batter);
     } else if (o === '홈런') {
-      R(1 + (b1 ? 1 : 0) + (b2 ? 1 : 0) + (b3 ? 1 : 0));
+      runs += 1 + (b1 ? 1 : 0) + (b2 ? 1 : 0) + (b3 ? 1 : 0);
     } else if (o === '볼넷') {
-      var nb = mkRunner(batter);
-      if (!b1) g.bases[0] = nb;
-      else if (!b2) { g.bases[0] = nb; g.bases[1] = b1; }
-      else if (!b3) { g.bases[0] = nb; g.bases[1] = b1; g.bases[2] = b2; }
-      else { R(1); g.bases[0] = nb; g.bases[1] = b1; g.bases[2] = b2; }
+      if (b1 && b2 && b3) runs++;
+      n1 = mkRunner(batter);
+      n2 = b1 || b2;
+      n3 = b1 ? (b2 || b3) : b3;
     } else if (o === '삼진') {
-      g.outs++;
+      g.outs++; n1 = b1; n2 = b2; n3 = b3;
     } else if (o === '땅볼') {
-      var before = g.outs;
-      if (b1 && before <= 1 && rnd() < 0.40) {
-        g.outs += 2; dp = true;
-        if (b3 && rnd() < 0.45) R(1);
-      } else if (b1 && before < 2 && rnd() < 0.28) {
-        g.outs++;
-        if (b3) { if (rnd() < 0.40) R(1); else g.bases[2] = b3; }
-        if (b2) { if (!g.bases[2] && rnd() < 0.35) g.bases[2] = b2; else g.bases[1] = b2; }
-        g.bases[0] = mkRunner(batter);
+      if (b1 && g.outs <= 1 && rnd() < 0.12) {
+        g.outs += 2; dp = true; n2 = b2;
+        if (b3) { if (rnd() < 0.50) runs++; else n3 = b3; }
       } else {
         g.outs++;
-        if (b3) { if (rnd() < 0.50) R(1); else g.bases[2] = b3; }
-        if (b2) { if (rnd() < 0.30 && !g.bases[2]) g.bases[2] = b2; else if (!g.bases[1]) g.bases[1] = b2; else if (!g.bases[2]) g.bases[2] = b2; }
-        if (b1) { if (rnd() < 0.70 && !g.bases[1]) g.bases[1] = b1; else if (!g.bases[0]) g.bases[0] = b1; }
+        if (b3) { if (rnd() < 0.62) runs++; else n3 = b3; }
+        if (b2) { if (rnd() < 0.30 && !n3) n3 = b2; else if (!n2) n2 = b2; }
+        if (b1) { if (rnd() < 0.85 && !n2) n2 = b1; else if (!n1) n1 = b1; }
       }
-    } else { // 뜬공
-      g.outs++;
-      if (b3 && g.outs < 3 && rnd() < 0.55) { R(1); }
-      else if (b3) g.bases[2] = b3;
-      if (b2 && g.outs < 3 && rnd() < 0.20 && !g.bases[2]) g.bases[2] = b2;
-      if (b1 && g.outs < 3 && rnd() < 0.05 && !g.bases[1]) g.bases[1] = b1;
+    } else {
+      g.outs++; n1 = b1; n2 = b2; n3 = b3;
+      if (b3 && g.outs < 3 && rnd() < 0.63) { runs++; n3 = null; }
+      if (b2 && g.outs < 3 && !n3 && rnd() < 0.25) { n3 = b2; n2 = null; }
     }
+    g.bases = [n1, n2, n3];
     return { runs: runs, dp: dp };
   }
 
@@ -828,7 +819,7 @@
     });
     var starterOpts = staff.map(function (p) {
       return '<option value="' + p.pid + '"' + (p.pid === d.sp ? ' selected' : '') + '>' +
-        p.name + ' · ' + roleKo(p.role) + ' · ERA ' + (p.era ? p.era.toFixed(2) : '-') + ' · ' + p.ip + '이닝</option>';
+        p.name + ' · ' + roleKo(p.role) + ' · ERA ' + (p.era ? p.era.toFixed(2) : '-') + ' · ' + ipStr(p.ip) + '이닝</option>';
     }).join('');
 
     var bpHtml = d.bp.map(function (pid, i) {
@@ -854,6 +845,11 @@
   }
 
   function roleKo(r) { return r === 'SP' ? '선발' : r === 'CL' ? '마무리' : '불펜'; }
+  function ipStr(ip) {
+    var w = Math.floor(ip), f = Math.round((ip - w) * 3);
+    if (f === 3) { w++; f = 0; }
+    return w + (f ? '.' + f : '');
+  }
 
   function bindSheet() {
     var side = edit.side, code = edit.teams[side], d = edit.data[code];
@@ -966,6 +962,7 @@
       if (!b) return;
       var p = PIT_BY_PID[b.dataset.pit];
       changePitcher(g, side, p, '감독');
+      if (S.plate && !S.plate.result) S.plate = makePlate(g);
       $('pitModal').classList.add('hidden');
       renderAll();
       toast(p.name + ' 투입');
