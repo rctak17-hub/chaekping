@@ -51,8 +51,9 @@
     return (sp[0] || PIT[code][0]).pid;
   }
   function defaultBullpen(code) {
-    var rp = PIT[code].filter(function (p) { return p.role === 'RP'; })
-      .sort(function (a, b) { return (a.era || 9) - (b.era || 9); });
+    var pool = PIT[code].filter(function (p) { return p.role === 'RP' && p.ip >= 20; });
+    if (pool.length < 3) pool = PIT[code].filter(function (p) { return p.role === 'RP'; });
+    var rp = pool.sort(function (a, b) { return (a.era || 9) - (b.era || 9); });
     var cl = PIT[code].filter(function (p) { return p.role === 'CL'; }).sort(function (a, b) { return b.sv - a.sv; })[0];
     var list = rp.slice(0, 3).map(function (p) { return p.pid; });
     if (cl && list.indexOf(cl.pid) < 0) list.push(cl.pid);

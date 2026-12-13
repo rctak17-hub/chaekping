@@ -288,7 +288,7 @@ ol.lu .mv button:disabled{opacity:.3}
   .multi{grid-template-columns:1fr}
 }
 @media (max-width:860px){
-  .app{padding:12px 10px 128px}
+  .app{padding:12px 10px 150px}
   .diamond-wrap{max-width:230px}
   .board{grid-template-columns:1fr;grid-template-areas:"score" "diamond" "atbat" "rec" "metrics" "key" "log"}
   .brand h1{font-size:15px}
