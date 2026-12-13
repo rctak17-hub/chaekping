@@ -538,10 +538,10 @@
     var games = (kp.g || 1) + (bs.pa > 0 ? 1 : 0);
     var f = 144 / games;
     var AB = kp.ab + bs.ab, H = kp.h + bs.h, BB = kp.bb + bs.bb, HBP = kp.hbp, SF = kp.sf;
-    var TB = (kp.h + 2 * kp.b2 + 3 * kp.b3 + 4 * kp.hr) + bs.tb;
+    var tbase = (kp.h + 2 * kp.b2 + 3 * kp.b3 + 4 * kp.hr) + bs.tb;
     var av = AB ? H / AB : 0;
     var obp = (AB + BB + HBP + SF) ? (H + BB + HBP) / (AB + BB + HBP + SF) : 0;
-    var slg = AB ? TB / AB : 0;
+    var slg = AB ? tbase / AB : 0;
     $('keyName').textContent = kp.name;
     $('keySub').textContent = TB[code].name + ' · 144경기 환산 시즌 페이스 · 시뮬 ' + bs.pa + '타석 반영';
     var stats = [
