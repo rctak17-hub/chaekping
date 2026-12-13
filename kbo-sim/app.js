@@ -373,7 +373,7 @@
 
     ['away', 'home'].forEach(function (side) {
       var code = sideName(g, side), tm = TB[code];
-      html += '<tr><th class="score-team"><i class="tbar" style="background:' + tm.color + '"></i><span class="' + (side === bs && !g.finished ? 'batting' : '') + '">' + esc(tm.name) + ' (' + YEAR + ')</span></th>';
+      html += '<tr><th class="score-team"><i class="tbar" style="background:' + tm.bar + '"></i><span class="' + (side === bs && !g.finished ? 'batting' : '') + '">' + esc(tm.name) + ' (' + YEAR + ')</span></th>';
       for (var i = 1; i <= maxInn; i++) {
         var played = side === 'away'
           ? (i < g.inning || i === g.inning)
@@ -677,7 +677,7 @@
         if (a === h) wins.draw++; else if (a > h) wins.away++; else wins.home++;
         var key = a + ':' + h;
         freq[key] = (freq[key] || 0) + 1;
-        if (a + h > maxRuns) maxRuns = a + h;
+        if (Math.max(a, h) > maxRuns) maxRuns = Math.max(a, h);
       }
       var p2 = done / total;
       $('progFill').style.width = (p2 * 100).toFixed(1) + '%';
@@ -981,8 +981,8 @@
 
   function syncTeamSelects() {
     $('selAway').value = S.away; $('selHome').value = S.home;
-    $('awayDot').style.background = TB[S.away].color;
-    $('homeDot').style.background = TB[S.home].color;
+    $('awayDot').style.background = TB[S.away].bar;
+    $('homeDot').style.background = TB[S.home].bar;
   }
 
   function fillSelects() {
