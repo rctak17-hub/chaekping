@@ -439,7 +439,7 @@
       var v = p.probs[k] * 100;
       var on = p.result && p.result.o === k ? ' on' : '';
       html += '<div class="prob' + on + '"><span class="lbl">' + k + '</span>' +
-        '<span class="tr"><i class="fill" style="width:' + Math.min(100, v * 2.2).toFixed(1) + '%"></i></span>' +
+        '<span class="tr"><i class="fill" style="width:' + Math.max(1.4, Math.min(100, v * 1.7)).toFixed(1) + '%"></i></span>' +
         '<span class="val">' + v.toFixed(1) + '%</span></div>';
     });
     $('probs').innerHTML = html;

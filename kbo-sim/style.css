@@ -96,7 +96,7 @@ table.score tbody tr+tr td,table.score tbody tr+tr th{border-top:1px solid var(-
 
 /* diamond */
 .diamond-card{display:flex;flex-direction:column;min-height:100%}
-.diamond-wrap{position:relative;width:100%;padding-top:96%;margin:2px 0 6px}
+.diamond-wrap{position:relative;width:100%;max-width:258px;aspect-ratio:1/1;margin:4px auto 10px}
 .diamond{position:absolute;inset:0}
 .base{position:absolute;width:30%;padding-top:30%;background:#2a2c31;border:1px solid #3a3d43;border-radius:3px;transform:rotate(45deg)}
 .base.on{background:linear-gradient(180deg,#f6ce67,#dcae3c);border-color:#f5d377;box-shadow:0 0 18px rgba(229,184,75,.4)}
@@ -289,6 +289,7 @@ ol.lu .mv button:disabled{opacity:.3}
 }
 @media (max-width:860px){
   .app{padding:12px 10px 128px}
+  .diamond-wrap{max-width:230px}
   .board{grid-template-columns:1fr;grid-template-areas:"score" "diamond" "atbat" "rec" "metrics" "key" "log"}
   .brand h1{font-size:15px}
   .modes{width:100%;margin-left:0;justify-content:space-between}
@@ -298,7 +299,6 @@ ol.lu .mv button:disabled{opacity:.3}
   .key-grid{grid-template-columns:repeat(4,1fr)}
   .controls-in{gap:6px}
   .controls .btn{padding:10px 10px;font-size:12.5px}
-  .diamond-wrap{padding-top:78%}
   .log .txt{white-space:normal;font-size:14.5px}
 }
 @media (max-width:420px){
