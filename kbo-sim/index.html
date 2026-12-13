@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0b0d">
+<title>KBO 승부 시뮬레이터</title>
+<link rel="stylesheet" href="style.css">
+<script src="data.js"></script>
+</head>
+<body>
+<div class="app">
+
+  <header class="appbar">
+    <div class="brand">
+      <span class="logo">⚾</span>
+      <h1>KBO 승부 시뮬레이터</h1>
+      <span class="season">2026 정규시즌</span>
+    </div>
+    <nav class="modes" id="modes">
+      <button data-mode="1" class="on">1경기</button>
+      <button data-mode="100">100경기</button>
+      <button data-mode="1000">1,000경기</button>
+      <button data-mode="10000">10,000경기</button>
+    </nav>
+  </header>
+
+  <div class="matchup">
+    <label class="tsel" title="원정팀">
+      <span class="dot" id="awayDot"></span>
+      <span class="role">원정</span>
+      <select id="selAway"></select>
+    </label>
+    <span class="vs">VS</span>
+    <label class="tsel" title="홈팀">
+      <span class="dot" id="homeDot"></span>
+      <span class="role">홈</span>
+      <select id="selHome"></select>
+    </label>
+    <span class="spacer"></span>
+    <button class="btn" id="btnSetup">라인업 / 투수 설정</button>
+  </div>
+
+  <!-- ============ 1경기: 실시간 대시보드 ============ -->
+  <main class="board" id="liveView">
+
+    <section class="card area-score" id="scoreCard">
+      <div class="card-h">
+        <span class="live"><i></i>LIVE</span>
+        <span id="scoreTitle">1경기 · 삼성 (2026) 홈</span>
+        <span class="right" id="scoreState">경기 전</span>
+      </div>
+      <table class="score" id="scoreTable"></table>
+    </section>
+
+    <section class="card area-diamond diamond-card">
+      <div class="card-h">다이아몬드 · 주자</div>
+      <div class="diamond-wrap">
+        <div class="diamond">
+          <div class="base b2" id="base2"></div>
+          <div class="base b3" id="base3"></div>
+          <div class="base b1" id="base1"></div>
+          <div class="hp"></div>
+          <div class="runner rn1" id="rn1"></div>
+          <div class="runner rn2" id="rn2"></div>
+          <div class="runner rn3" id="rn3"></div>
+        </div>
+      </div>
+      <div class="diamond-foot">
+        <span class="inn" id="innLabel">1회초</span>
+        <span class="outs"><span id="outsDots"><i></i><i></i><i></i></span> OUT</span>
+      </div>
+      <div class="result-card empty" id="resultCard">
+        <div class="rc-main" id="rcMain">경기 시작</div>
+        <div class="rc-sub" id="rcSub">다음 타석을 눌러 시작</div>
+      </div>
+    </section>
+
+    <section class="card area-atbat">
+      <div class="atbat-head">
+        <span class="tag">타석</span>
+        <span class="dot" id="abDot" style="width:9px;height:9px;border-radius:2px;display:inline-block"></span>
+        <span id="abTeam">삼성 (2026) 8번 타자</span>
+      </div>
+      <div class="atbat-name" id="abName">—</div>
+      <div class="atbat-today" id="abToday">오늘: —</div>
+      <div class="prob-title">이번 타석 결과 확률</div>
+      <div class="probs" id="probs"></div>
+    </section>
+
+    <section class="card area-rec">
+      <div class="card-h">맞대결 전적<span class="right"><span id="recGames">총 0경기</span> <button class="btn" id="btnResetRec" style="padding:2px 8px;font-size:11px;margin-left:4px">초기화</button></span></div>
+      <div class="rec-teams">
+        <span class="t"><i id="recAwareDot"></i><span id="recAwayName">SSG</span></span>
+        <span class="t"><span id="recHomeName">삼성</span><i id="recHomeDot"></i></span>
+      </div>
+      <div class="rec-main">
+        <span class="side"><b class="big" id="recAwayW">0</b><span class="unit">승</span><span class="pct" id="recAwayP">0.0%</span></span>
+        <span class="side right"><span class="pct" id="recHomeP">0.0%</span><span class="unit">승</span><b class="big" id="recHomeW">0</b></span>
+      </div>
+      <div class="rec-bar"><i id="recBarA" style="width:50%"></i><i id="recBarB" style="width:50%"></i></div>
+      <div class="rec-bottom">
+        <span>경기당 <b id="recAwayRpg">0.00</b>점</span>
+        <span>무승부 <b id="recDraw">0</b></span>
+        <span>경기당 <b id="recHomeRpg">0.00</b>점</span>
+      </div>
+    </section>
+
+    <section class="card area-metrics">
+      <div class="card-h">누적 팀 지표 <span class="sub">(시뮬레이션)</span><span class="right" id="metricsNote">0경기</span></div>
+      <div class="m-head">
+        <span></span><span class="b" id="mAwayShort">SSG</span><span></span><span class="b" id="mHomeShort">삼성</span>
+      </div>
+      <div id="metricsRows"></div>
+    </section>
+
+    <section class="card area-log">
+      <div class="log">
+        <span class="pill" id="logInning">경기 전</span>
+        <span class="txt" id="logText">라인업과 투수를 정하고 시뮬레이션을 시작하세요.</span>
+      </div>
+    </section>
+
+    <section class="card key area-key">
+      <div class="key-h">
+        <span class="star">★</span>
+        <b id="keyName">—</b>
+        <span class="k-sub" id="keySub">주목 선수</span>
+      </div>
+      <div class="key-grid" id="keyGrid"></div>
+      <div class="key-today" id="keyToday"></div>
+    </section>
+
+  </main>
+
+  <!-- ============ 다경기 모드 결과 ============ -->
+  <section class="multi hidden" id="multiView">
+    <div class="card full">
+      <div class="card-h">
+        <span id="multiTitle">100경기 시뮬레이션</span>
+        <span class="right" id="multiSub">같은 라인업·투수 조합으로 반복</span>
+      </div>
+      <div class="run-bar">
+        <button class="btn primary" id="btnRunMulti">100경기 시뮬레이션 실행</button>
+        <div class="progress"><i id="progFill"></i></div>
+        <span class="pinfo" id="progInfo">대기</span>
+      </div>
+    </div>
+
+    <div class="card" id="multiRecCard">
+      <div class="card-h">맞대결 승패<span class="right" id="multiRecNote">—</span></div>
+      <div class="rec-teams">
+        <span class="t"><i id="mRecAwayDot"></i><span id="mRecAwayName">SSG</span></span>
+        <span class="t"><span id="mRecHomeName">삼성</span><i id="mRecHomeDot"></i></span>
+      </div>
+      <div class="rec-main">
+        <span class="side"><b class="big" id="mRecAwayW">0</b><span class="unit">승</span><span class="pct" id="mRecAwayP">—</span></span>
+        <span class="side right"><span class="pct" id="mRecHomeP">—</span><span class="unit">승</span><b class="big" id="mRecHomeW">0</b></span>
+      </div>
+      <div class="rec-bar"><i id="mRecBarA" style="width:50%"></i><i id="mRecBarB" style="width:50%"></i></div>
+      <div class="rec-bottom">
+        <span>경기당 <b id="mRecAwayRpg">0.00</b>점</span>
+        <span>무승부 <b id="mRecDraw">0</b></span>
+        <span>경기당 <b id="mRecHomeRpg">0.00</b>점</span>
+      </div>
+      <div class="big-stat">
+        <div class="bs"><div class="l">최다 점수</div><div class="v gold" id="mTopScore">—</div></div>
+        <div class="bs"><div class="l">총 득점</div><div class="v" id="mTotalRuns">—</div></div>
+        <div class="bs"><div class="l">한 경기 최다 득점</div><div class="v" id="mMaxRuns">—</div></div>
+      </div>
+    </div>
+
+    <div class="card" id="multiRankCard">
+      <div class="card-h">최종 점수 순위 <span class="sub">(많이 나온 순)</span><span class="right" id="rankNote">TOP 10</span></div>
+      <table class="rank" id="rankTable"></table>
+    </div>
+  </section>
+
+  <div class="credit">- Hong's Soft -</div>
+</div>
+
+<!-- ============ 하단 컨트롤 ============ -->
+<footer class="controls">
+  <div class="controls-in" id="ctrlLive">
+    <button class="btn primary" id="btnPA">다음 타석</button>
+    <button class="btn" id="btnInning">1이닝</button>
+    <button class="btn" id="btnAuto">▶ 자동 재생</button>
+    <button class="btn" id="btnEnd">경기 끝까지</button>
+    <button class="btn gold" id="btnPit">투수 교체</button>
+    <button class="btn" id="btnReset">경기 초기화</button>
+    <span class="grow"></span>
+    <label class="tsel" style="padding:5px 9px">
+      <span class="role">불펜 자동</span>
+      <input type="checkbox" id="chkAutoPen" style="accent-color:#dda83a;width:16px;height:16px;margin-left:2px">
+    </label>
+  </div>
+  <div class="controls-in hidden" id="ctrlMulti">
+    <button class="btn primary" id="btnRunMulti2">시뮬레이션 실행</button>
+    <button class="btn" id="btnClearMulti">결과 지우기</button>
+    <span class="grow"></span>
+    <button class="btn" id="btnSetup2">라인업 / 투수 설정</button>
+  </div>
+</footer>
+
+<div class="modal hidden" id="modal">
+  <div class="sheet" id="sheet">
+    <div class="sheet-h">
+      <b>라인업 · 투수 설정</b>
+      <button class="x" id="btnCloseSheet">✕</button>
+    </div>
+    <div class="tabs" id="sheetTabs"></div>
+    <div class="sheet-body" id="sheetBody"></div>
+    <div class="sheet-f">
+      <span class="note" id="sheetNote">변경은 새 경기에 적용됩니다.</span>
+      <button class="btn" id="btnCancelSheet">닫기</button>
+      <button class="btn primary" id="btnApplySheet">적용</button>
+    </div>
+    <div class="picker hidden" id="picker">
+      <div class="ph"><b id="pickerTitle">선수 선택</b><button class="x" id="btnClosePicker">✕</button></div>
+      <input class="search" id="pickerSearch" placeholder="선수 이름 검색">
+      <div class="list" id="pickerList"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal hidden" id="pitModal">
+  <div class="sheet" style="width:min(560px,100%)">
+    <div class="sheet-h"><b>투수 교체</b><button class="x" id="btnClosePit">✕</button></div>
+    <div class="sheet-body" id="pitBody"></div>
+    <div class="sheet-f"><span class="note">이번 경기에서 내려간 투수는 다시 올릴 수 없습니다.</span><button class="btn" id="btnClosePit2">닫기</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
