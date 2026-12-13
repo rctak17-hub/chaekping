@@ -374,7 +374,7 @@
 
     ['away', 'home'].forEach(function (side) {
       var code = sideName(g, side), tm = TB[code];
-      html += '<tr><th class="score-team"><i class="tbar" style="background:' + tm.bar + '"></i><span class="' + (side === bs && !g.finished ? 'batting' : '') + '">' + esc(tm.name) + ' (' + YEAR + ')</span></th>';
+      html += '<tr><th class="score-team"><i class="tbar" style="background:' + tm.bar + '"></i><span class="' + (side === bs && !g.finished ? 'batting' : '') + '">' + esc(tm.name) + ' <span class="yr">(' + YEAR + ')</span></span></th>';
       for (var i = 1; i <= maxInn; i++) {
         var played = side === 'away'
           ? (i < g.inning || i === g.inning)
