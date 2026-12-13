@@ -403,7 +403,7 @@
   }
 
   function renderDiamond() {
-    var g = S.g, names = ['b1', 'b2', 'b3'];
+    var g = S.g, names = ['base1', 'base2', 'base3'];
     for (var i = 0; i < 3; i++) {
       var run = g.bases[i];
       var base = $(names[i]);
