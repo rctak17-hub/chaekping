@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f5f73">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; worker-src 'self'; base-uri 'self'; form-action 'none'">
+<title>구내안경원 고객조회</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%91%93%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <header class="topbar" id="topbar">
+    <div class="topbar-row">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">👓</span>
+        <div class="brand-text">
+          <h1>구내안경원 고객조회</h1>
+          <p class="brand-sub">고객 · 검사 · 판매 통합 조회</p>
+        </div>
+      </div>
+      <div class="ds-actions" id="dsActions" hidden>
+        <button type="button" class="btn btn-outline" id="btnReplace" title="새 백업 엑셀 파일로 데이터를 바꿉니다">🔄 <span class="btn-label-full">다른 엑셀로 교체</span><span class="btn-label-short">교체</span></button>
+        <button type="button" class="btn btn-danger-ghost" id="btnClear" title="이 기기에 저장된 데이터를 지웁니다">🗑️ <span class="btn-label-full">기기 데이터 지우기</span><span class="btn-label-short">데이터 지우기</span></button>
+      </div>
+    </div>
+    <div class="ds-info" id="datasetBar" hidden>
+      <span class="ds-file" id="dsFileWrap"><span class="ds-file-label">📄</span> <b id="dsFile"></b></span>
+      <span class="ds-meta" id="dsMeta"></span>
+      <span class="ds-counts" id="dsCounts"></span>
+    </div>
+  </header>
+
+  <main class="layout" id="layout" hidden>
+    <section class="list-pane" id="listPane" aria-label="고객 목록">
+      <div class="search-wrap">
+        <div class="search-box">
+          <span class="search-ico" aria-hidden="true">🔍</span>
+          <input id="searchInput" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="고객명 · 초성 · 전화번호(뒷4자리) · 고객번호">
+          <button type="button" id="btnClearSearch" class="clear-btn" aria-label="검색어 지우기" hidden>✕</button>
+        </div>
+        <div class="list-meta" id="listMeta"></div>
+      </div>
+      <ul class="cust-list" id="custList" role="listbox" aria-label="고객 검색 결과"></ul>
+      <div class="list-empty" id="listEmpty" hidden></div>
+    </section>
+
+    <section class="detail-pane" id="detailPane" aria-label="고객 상세">
+      <div class="empty-detail" id="emptyDetail">
+        <div class="empty-ico">👤</div>
+        <p class="empty-title">고객을 선택해 주세요</p>
+        <p class="empty-desc">왼쪽 목록에서 고객을 누르면<br>도수 · 구입물품 · 금액 · 방문 이력을 한눈에 볼 수 있습니다.</p>
+        <div class="empty-tips">
+          <span>이름 일부 또는 초성 <b>ㄱㅎㄹ</b></span>
+          <span>전화번호 전체 또는 뒷 4자리</span>
+          <span>고객번호</span>
+        </div>
+      </div>
+      <div class="detail-content" id="detailContent" hidden></div>
+    </section>
+  </main>
+
+  <footer class="credit">- Hong's Soft -</footer>
+
+  <!-- 첫 접속: 엑셀 불러오기 -->
+  <div class="onboarding" id="onboarding" hidden>
+    <div class="onboard-card">
+      <div class="onboard-ico">👓</div>
+      <h2>구내안경원 고객조회</h2>
+      <p class="onboard-lead">안경원 백업 엑셀(.xlsx)을 불러오면<br>고객 · 검사 도수 · 구입물품 · 금액을 한눈에 찾아볼 수 있습니다.</p>
+      <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="백업 엑셀 파일 불러오기">
+        <div class="dz-ico">📂</div>
+        <div class="dz-title">백업 엑셀(.xlsx) 불러오기</div>
+        <div class="dz-sub">탭하거나 여기로 파일을 끌어다 놓으세요</div>
+        <div class="dz-sheets"><span>CUST</span><span>TEST</span><span>SALES</span> 시트가 들어 있는 백업 파일</div>
+      </div>
+      <div class="security-note">
+        <b>🔒 이 기기에서만 처리됩니다</b>
+        <p>선택한 엑셀 파일은 서버로 전송되지 않으며, 이 브라우저 저장소(IndexedDB)에만 저장됩니다. 나중에 새 백업 파일을 선택하면 <b>새 파일 내용으로 바로 교체</b>됩니다.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 진행 상태 -->
+  <div class="overlay" id="progressOverlay" hidden>
+    <div class="progress-card" role="alertdialog" aria-modal="true" aria-labelledby="progTitle">
+      <div class="prog-head">
+        <div class="spinner" id="progSpinner" aria-hidden="true"></div>
+        <div>
+          <h3 id="progTitle">엑셀 파일 불러오는 중</h3>
+          <p class="prog-file" id="progFile"></p>
+        </div>
+      </div>
+      <div class="prog-bar"><div class="prog-bar-fill" id="progBarFill"></div></div>
+      <div class="prog-text" id="progText">준비 중...</div>
+      <ol class="prog-steps" id="progSteps"></ol>
+      <div class="prog-error" id="progError" hidden>
+        <p id="progErrorMsg"></p>
+        <div class="prog-error-actions">
+          <button type="button" class="btn btn-primary" id="btnProgErrClose">확인</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 확인 모달 -->
+  <div class="overlay" id="modalBackdrop" hidden>
+    <div class="modal-card" role="alertdialog" aria-modal="true" aria-labelledby="modalTitle">
+      <h3 id="modalTitle"></h3>
+      <p id="modalBody"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" id="modalCancel">취소</button>
+        <button type="button" class="btn btn-danger" id="modalOk">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="drop-overlay" id="dropOverlay" hidden>
+    <div class="drop-overlay-card">
+      <div class="dz-ico">📂</div>
+      <div class="dz-title">여기에 놓으면 새 엑셀 파일로 교체됩니다</div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <input type="file" id="fileInput" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" hidden>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
