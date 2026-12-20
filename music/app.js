@@ -41,6 +41,7 @@ const EXCLUDE_RES = [
   /mashup/i, /리액션/, /reaction/i, /직캠/, /fancam/i, /예능/, /인터뷰/, /뉴스/, /티저/, /teaser/i, /하이라이트/,
   /리뷰/, /반주/, /연주/, /\bacoustic\b/i, /\[piano\]|\(piano\)/i, /piano\s*(ver|version|cover)/i,
   /acoustic\s*(ver|version)/i, /cover\s*(ver|version)/i, /cover\s*compilation/i,
+  /방송/, /콘서트/, /모아듣기/, /무대/,
 ];
 function isExcludedText(text) { const t = String(text || ''); return EXCLUDE_RES.some((re) => re.test(t)); }
 
@@ -1457,7 +1458,7 @@ function bindEvents() {
     const btn = $('#plClear');
     if (!plClearArmed) {
       btn.classList.add('armed'); btn.textContent = '정말 초기화?';
-      plClearArmed = setTimeout(() => { plClearArmed = null; btn.classList.remove('armed'); btn.textContent = '초기화'; }, 3000);
+      plClearArmed = setTimeout(() => { plClearArmed = null; btn.classList.remove('armed'); btn.textContent = '초기화'; }, 6000);
     } else {
       clearTimeout(plClearArmed); plClearArmed = null;
       playlist = []; savePlaylist();
@@ -1544,7 +1545,7 @@ function boot() {
   }
 
   // 확인용 디버그 핸들 (읽기 위주)
-  window.__mmVersion = '1.1';
+  window.__mmVersion = '1.2';
   window.__mmErrors = [];
   window.addEventListener('error', (e) => { try { window.__mmErrors.push(String((e && e.message) || e)); } catch (x) {} });
   window.addEventListener('unhandledrejection', (e) => { try { window.__mmErrors.push('rejection: ' + ((e && e.reason && e.reason.message) || e.reason)); } catch (x) {} });
