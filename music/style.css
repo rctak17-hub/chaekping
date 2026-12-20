@@ -190,6 +190,7 @@ img{display:block}
 }
 .mini{display:none}
 .panel{display:flex; flex-direction:column; padding:14px 14px 16px; gap:12px}
+.panel > *{flex-shrink:0} /* 모바일 전체화면 패널에서 영상 상자가 눌어지지 않게 */
 .panel-head{display:flex; align-items:center; gap:8px; min-height:24px}
 .panel-title{display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:var(--dim); letter-spacing:.02em}
 .dot{width:7px; height:7px; border-radius:50%; background:var(--hint); transition:background .2s, box-shadow .2s}
@@ -326,9 +327,9 @@ img{display:block}
     padding:calc(var(--sat) + 12px) 14px calc(var(--sab) + 18px); gap:12px;
   }
   .collapse-btn{display:inline-flex}
-  .yt-wrap{width:min(100%,320px)}
+  .yt-wrap{width:min(100%,320px); flex:0 0 auto}
   .yt-wrap.hd{width:100%}
-  .lyrics-body{max-height:none; flex:1; min-height:200px}
+  .lyrics-body{max-height:none; min-height:160px}
   .credit{padding-bottom:4px}
   .toast{bottom:96px}
   .switch-lbl{margin-left:0}
