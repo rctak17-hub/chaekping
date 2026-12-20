@@ -1544,6 +1544,10 @@ function boot() {
   }
 
   // 확인용 디버그 핸들 (읽기 위주)
+  window.__mmVersion = '1.1';
+  window.__mmErrors = [];
+  window.addEventListener('error', (e) => { try { window.__mmErrors.push(String((e && e.message) || e)); } catch (x) {} });
+  window.addEventListener('unhandledrejection', (e) => { try { window.__mmErrors.push('rejection: ' + ((e && e.reason && e.reason.message) || e.reason)); } catch (x) {} });
   window.__mm = {
     state,
     get player() { return ytPlayer; },
