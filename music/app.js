@@ -449,7 +449,7 @@ function saveRecent() { saveJSON(LS.recent, recent); }
 
 function updateStoredSong(song) {
   const upd = (arr) => { const i = arr.findIndex((s) => s.key === song.key); if (i >= 0) arr[i] = cloneSong(song); };
-  upd(recent); upd(playlist); upd(favorites);
+  upd(recent); upd(playlist); upd(favorites); upd(state.results);
   saveRecent(); savePlaylist(); saveFavorites(); saveQueue();
   syncNowButtons();
   if (state.view === 'results') renderResults(); else renderCurrentView();

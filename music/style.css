@@ -212,6 +212,7 @@ img{display:block}
   transition:opacity .2s;
 }
 .yt-overlay.hidden{display:none}
+.yt-overlay.loading, .yt-overlay.idle{pointer-events:none} /* 광고 건너뛰기 등 플레이어 조작이 통하게 */
 .yt-overlay .ov-spinner{
   width:22px; height:22px; border-radius:50%; border:2.5px solid rgba(179,157,219,.25); border-top-color:var(--acc-bright);
   animation:spin .9s linear infinite;
