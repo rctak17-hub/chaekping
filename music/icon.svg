@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="마이뮤직">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#a88cf0"/>
+      <stop offset="1" stop-color="#4c2f96"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#g)"/>
+  <rect x="24" y="24" width="464" height="464" rx="92" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="6"/>
+  <g fill="none" stroke="#fff" stroke-width="36" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M205 348V142l190-42v200"/>
+  </g>
+  <ellipse cx="165" cy="350" rx="54" ry="46" fill="#fff" transform="rotate(-14 165 350)"/>
+  <ellipse cx="355" cy="300" rx="54" ry="46" fill="#fff" transform="rotate(-14 355 300)"/>
+</svg>

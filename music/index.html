@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>마이뮤직</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c0913">
+<meta name="description" content="마이뮤직 — 가수·노래 검색, 유튜브 재생, 싱크 가사, 플레이리스트·즐겨찾기·최근 들은 곡. 브라우저에서 바로 쓰는 음악 플레이어.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="마이뮤직">
+<meta name="application-name" content="마이뮤직">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" sizes="192x192">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- 아이콘 심볼 -->
+<svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z" fill="currentColor"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="M6 5l9 7-9 7zM16 5h2v14h-2z" fill="currentColor"/></symbol>
+  <symbol id="i-prev" viewBox="0 0 24 24"><path d="M18 5l-9 7 9 7zM6 5h2v14H6z" fill="currentColor"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></g></symbol>
+  <symbol id="i-repeat" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3"/></g></symbol>
+  <symbol id="i-repeat1" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4M3 11v-1a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v1a4 4 0 0 1-4 4H3"/><path d="M11 10h2v5" stroke-width="1.8"/></g></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-heart-fill" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.6l-1-1a5.5 5.5 0 0 0-7.8 7.8l1 1L12 21.2l7.8-7.8 1-1a5.5 5.5 0 0 0 0-7.8z" fill="currentColor"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M2 12h2M20 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/></g></symbol>
+  <symbol id="i-lyrics" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 11h16M4 16h10M4 20h7"/></g></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></g></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 19V5M5 12l7-7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 5v14M19 12l-7 7-7-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6"/></g></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></g></symbol>
+  <symbol id="i-ext" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3h7v7M21 3l-9 9M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></g></symbol>
+  <symbol id="i-chev-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-chev-up" viewBox="0 0 24 24"><path d="M18 15l-6-6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-yt" viewBox="0 0 24 24"><path d="M22 8.2a3 3 0 0 0-2.1-2.1C18 5.6 12 5.6 12 5.6s-6 0-7.9.5A3 3 0 0 0 2 8.2 31 31 0 0 0 1.5 12 31 31 0 0 0 2 15.8a3 3 0 0 0 2.1 2.1c1.9.5 7.9.5 7.9.5s6 0 7.9-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 22.5 12 31 31 0 0 0 22 8.2z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 15l5.2-3L10 9z" fill="currentColor"/></symbol>
+</svg>
+
+<div class="app">
+
+  <header class="top">
+    <div class="brand">
+      <div class="mark"><svg class="ic"><use href="#i-note"/></svg></div>
+      <div class="brand-txt">
+        <h1>마이뮤직</h1>
+        <p>사랑하는 윤서 윤채 윤기를 위해서</p>
+      </div>
+    </div>
+    <div class="top-badge" title="브라우저에서 바로 쓰는 음악 플레이어">WEB</div>
+  </header>
+
+  <main class="layout">
+    <!-- 왼쪽: 검색 · 목록 -->
+    <section class="col-main">
+
+      <div class="search-card">
+        <form id="searchForm" class="search-row" autocomplete="off">
+          <span class="search-ic"><svg class="ic"><use href="#i-search"/></svg></span>
+          <input id="q" type="search" enterkeyhint="search" placeholder="가수나 노래 제목을 검색하세요" aria-label="검색어">
+          <button id="clearQ" type="button" class="clear-q" hidden aria-label="검색어 지우기"><svg class="ic"><use href="#i-x"/></svg></button>
+          <button id="searchBtn" type="submit" class="primary-btn">검색</button>
+        </form>
+
+        <div class="mode-row">
+          <span class="lbl">찾기</span>
+          <div class="seg" role="tablist" aria-label="검색 방식">
+            <button type="button" class="seg-btn on" data-mode="song" role="tab">곡·가수</button>
+            <button type="button" class="seg-btn" data-mode="yt" role="tab">유튜브</button>
+          </div>
+          <label class="switch-lbl" title="제목에 라이브·커버·쇼츠·모음 등이 든 결과를 빼고 노래만 보여 줍니다">
+            <input type="checkbox" id="filterChk" checked>
+            <span class="switch"></span>
+            <span class="switch-txt">노래만 (라이브·커버·쇼츠 제외)</span>
+          </label>
+        </div>
+
+        <div class="chips" id="quickChips" aria-label="빠른 검색"></div>
+        <div class="chips recent-chips" id="recentSearchRow" hidden aria-label="최근 검색"></div>
+        <p class="search-hint">유튜브 주소나 영상 ID를 붙여넣어도 바로 재생돼요</p>
+      </div>
+
+      <nav class="tabs" role="tablist" aria-label="목록 선택">
+        <button type="button" class="tab on" data-view="results" role="tab">검색 결과</button>
+        <button type="button" class="tab" data-view="playlist" role="tab">내 플레이리스트 <span class="cnt" id="plCount">0</span></button>
+        <button type="button" class="tab" data-view="favorites" role="tab">즐겨찾기 <span class="cnt" id="favCount">0</span></button>
+        <button type="button" class="tab" data-view="recent" role="tab">최근 들은 곡</button>
+      </nav>
+
+      <div class="status-line" id="statusLine" role="status" aria-live="polite"></div>
+
+      <div class="view" id="view-results">
+        <div class="song-list" id="resultsList"></div>
+        <div class="empty" id="resultsEmpty">
+          <div class="empty-ic"><svg class="ic"><use href="#i-note"/></svg></div>
+          <p class="empty-t">좋아하는 노래를 찾아보세요</p>
+          <p class="empty-d">가수나 노래 제목을 검색하거나, 위의 빠른 검색 칩을 눌러 보세요.<br>결과를 누르면 유튜브에서 곡을 찾아 바로 재생합니다.</p>
+        </div>
+      </div>
+
+      <div class="view" id="view-playlist" hidden>
+        <div class="list-tools">
+          <span class="list-info" id="plInfo">내 플레이리스트</span>
+          <div class="tool-btns">
+            <button type="button" class="tool-btn" id="plPlayAll">전체 재생</button>
+            <button type="button" class="tool-btn" id="plShuffle">셔플 재생</button>
+            <button type="button" class="tool-btn danger" id="plClear">초기화</button>
+          </div>
+        </div>
+        <div class="song-list" id="playlistList"></div>
+        <div class="empty" id="playlistEmpty" hidden>
+          <div class="empty-ic"><svg class="ic"><use href="#i-plus"/></svg></div>
+          <p class="empty-t">아직 담은 곡이 없어요</p>
+          <p class="empty-d">검색 결과에서 <b>＋</b>를 누르면 여기에 차곡차곡 쌓입니다.<br>위·아래 버튼으로 순서도 바꿀 수 있어요.</p>
+        </div>
+      </div>
+
+      <div class="view" id="view-favorites" hidden>
+        <div class="song-list" id="favoritesList"></div>
+        <div class="empty" id="favoritesEmpty" hidden>
+          <div class="empty-ic"><svg class="ic"><use href="#i-heart"/></svg></div>
+          <p class="empty-t">아직 즐겨찾기한 곡이 없어요</p>
+          <p class="empty-d">곡 옆의 하트 <b>♡</b>를 누르면 여기에 모입니다.</p>
+        </div>
+      </div>
+
+      <div class="view" id="view-recent" hidden>
+        <div class="song-list" id="recentList"></div>
+        <div class="empty" id="recentEmpty" hidden>
+          <div class="empty-ic"><svg class="ic"><use href="#i-note"/></svg></div>
+          <p class="empty-t">아직 들은 곡이 없어요</p>
+          <p class="empty-d">노래를 재생하면 최근 들은 곡이 여기에 남습니다.</p>
+        </div>
+      </div>
+
+      <footer class="credit">- Hong's Soft -</footer>
+    </section>
+
+    <!-- 오른쪽(모바일은 하단 도크): 지금 재생 중 -->
+    <aside class="col-player" aria-label="지금 재생 중">
+      <div class="dock" id="dock">
+
+        <!-- 모바일 컴팩트 바 -->
+        <div class="mini" id="miniBar">
+          <div class="mini-art" id="miniArtWrap"><img id="miniArt" alt="" hidden><svg class="ic"><use href="#i-note"/></svg></div>
+          <div class="mini-info">
+            <div class="mini-title" id="miniTitle">아직 고른 곡이 없어요</div>
+            <div class="mini-artist" id="miniArtist">검색해서 곡을 눌러 보세요</div>
+          </div>
+          <button type="button" class="mini-btn" id="miniPlay" aria-label="재생 또는 일시정지"><svg class="ic"><use href="#i-play"/></svg></button>
+          <button type="button" class="mini-btn" id="miniNext" aria-label="다음 곡"><svg class="ic"><use href="#i-next"/></svg></button>
+          <button type="button" class="mini-btn" id="miniOpen" aria-label="플레이어 펼치기"><svg class="ic"><use href="#i-chev-up"/></svg></button>
+        </div>
+
+        <!-- 펼친 플레이어 패널 -->
+        <div class="panel" id="panelBody">
+          <div class="panel-head">
+            <span class="panel-title"><span class="dot"></span>지금 재생 중</span>
+            <span class="panel-order" id="panelOrder"></span>
+            <button type="button" class="collapse-btn" id="miniClose" aria-label="플레이어 접기"><svg class="ic"><use href="#i-chev-down"/></svg>접기</button>
+          </div>
+
+          <div class="yt-wrap low" id="ytWrap">
+            <div id="ytplayer"></div>
+            <div class="yt-overlay" id="ytOverlay">
+              <div class="ov-spinner" id="ovSpinner"></div>
+              <div class="ov-text" id="ovText">곡을 고르면 여기에서 재생돼요</div>
+              <button type="button" class="ov-play" id="ovPlay" hidden><svg class="ic"><use href="#i-play"/></svg>눌러서 재생</button>
+              <a class="ov-link" id="ovLink" target="_blank" rel="noopener" hidden><svg class="ic"><use href="#i-ext"/></svg>유튜브에서 열기</a>
+            </div>
+          </div>
+
+          <div class="now-info">
+            <div class="now-art" id="nowArtWrap"><img id="nowArt" alt="" hidden><svg class="ic"><use href="#i-note"/></svg></div>
+            <div class="now-txt">
+              <div class="now-title" id="nowTitle">아직 고른 곡이 없어요</div>
+              <div class="now-artist" id="nowArtist">위에서 검색해서 곡을 눌러 보세요</div>
+              <div class="now-meta" id="nowMeta"></div>
+            </div>
+            <button type="button" class="ibtn heart-btn" id="favBtn" aria-label="즐겨찾기" title="즐겨찾기"><svg class="ic"><use href="#i-heart"/></svg></button>
+            <button type="button" class="ibtn" id="addBtn" aria-label="플레이리스트에 추가" title="플레이리스트에 추가"><svg class="ic"><use href="#i-plus"/></svg></button>
+          </div>
+
+          <div class="progress-row">
+            <span class="time" id="tCur">0:00</span>
+            <input type="range" id="seek" min="0" max="1000" value="0" step="1" aria-label="재생 위치">
+            <span class="time" id="tDur">0:00</span>
+          </div>
+
+          <div class="controls">
+            <button type="button" class="cbtn" id="shuffleBtn" aria-label="셔플" title="셔플"><svg class="ic"><use href="#i-shuffle"/></svg></button>
+            <button type="button" class="cbtn" id="prevBtn" aria-label="이전 곡" title="이전 곡"><svg class="ic"><use href="#i-prev"/></svg></button>
+            <button type="button" class="cbtn big" id="playBtn" aria-label="재생 또는 일시정지" title="재생 · 일시정지"><svg class="ic"><use href="#i-play"/></svg></button>
+            <button type="button" class="cbtn" id="nextBtn" aria-label="다음 곡" title="다음 곡"><svg class="ic"><use href="#i-next"/></svg></button>
+            <button type="button" class="cbtn" id="repeatBtn" aria-label="반복" title="한 곡 반복 · 전체 반복"><svg class="ic"><use href="#i-repeat"/></svg></button>
+          </div>
+
+          <div class="toggle-row">
+            <button type="button" class="tbtn" id="qualityBtn" title="저화질(144p)과 고화질(HD) 전환"><span class="q-dot"></span><span id="qualityTxt">화질 144p</span></button>
+            <button type="button" class="tbtn" id="wakeBtn" title="재생하는 동안 화면이 꺼지지 않게 합니다"><svg class="ic"><use href="#i-sun"/></svg><span>화면 켜짐 유지</span></button>
+            <button type="button" class="tbtn" id="lyricsBtn" title="가사 보기"><svg class="ic"><use href="#i-lyrics"/></svg><span id="lyricsBtnTxt">가사보기</span></button>
+            <a class="tbtn" id="ytOpen" target="_blank" rel="noopener" title="유튜브에서 열기"><svg class="ic"><use href="#i-yt"/></svg><span>유튜브</span></a>
+          </div>
+
+          <div class="lyrics-pane" id="lyricsPane" hidden>
+            <div class="lyrics-head">
+              <span id="lyricsTitle">가사</span>
+              <button type="button" class="lyrics-close" id="lyricsClose">닫기</button>
+            </div>
+            <div class="lyrics-body" id="lyricsBody"></div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
