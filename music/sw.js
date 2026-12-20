@@ -1,5 +1,5 @@
-/* 마이뮤직 서비스 워커 — 앱 껍데기만 저장합니다. 유튜브·검색 API는 가로채지 않습니다. */
-const CACHE = 'mymusic-web-v1';
+/* 마이뮤직 서비스 워커 — 우리 사이트 파일만 다루고, 늘 새 판을 먼저 받아 옵니다(인터넷이 없을 때만 저장본). 유튜브·검색 API는 가로채지 않습니다. */
+const CACHE = 'mymusic-web-v2';
 const SHELL = ['./', './index.html', './style.css', './app.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
@@ -19,33 +19,16 @@ self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  // 우리 사이트(같은 출처) 파일만 다룹니다. 유튜브·iTunes·Piped·lrclib 등은 그대로 둡니다.
   if (url.origin !== self.location.origin) return;
 
-  if (req.mode === 'navigate' || (req.headers.get('accept') || '').indexOf('text/html') >= 0) {
-    e.respondWith(
-      fetch(req).then((res) => {
-        if (res && res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
-        }
-        return res;
-      }).catch(() => caches.match(req).then((hit) => hit || caches.match('./')))
-    );
-    return;
-  }
-
+  // 네트워크 우선 — 새로 올린 파일이 바로 반영되고, 끊겼을 때만 저장본을 씁니다.
   e.respondWith(
-    caches.match(req).then((hit) => {
-      if (hit) {
-        // 뒤에서 새 판을 받아 둡니다.
-        fetch(req).then((res) => { if (res && res.ok) caches.open(CACHE).then((c) => c.put(req, res.clone())).catch(() => {}); }).catch(() => {});
-        return hit;
+    fetch(req).then((res) => {
+      if (res && res.ok) {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
       }
-      return fetch(req).then((res) => {
-        if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {}); }
-        return res;
-      }).catch(() => hit);
-    })
+      return res;
+    }).catch(() => caches.match(req).then((hit) => hit || (req.mode === 'navigate' ? caches.match('./') : undefined)))
   );
 });
