@@ -16,7 +16,7 @@ const LS = {
   playlist: 'mymusic.playlist.v1',
   favorites: 'mymusic.fav.v1',
   recent: 'mymusic.recent.v1',
-  ytmap: 'mymusic.ytmap.v1',
+  ytmap: 'mymusic.ytmap.v2',
   settings: 'mymusic.settings.v1',
   recentSearch: 'mymusic.recentSearch.v1',
   queue: 'mymusic.queue.v1',
@@ -283,7 +283,8 @@ async function resolveYouTube(song) {
   const uniq = Array.from(new Set(queries.map((q) => q.trim()).filter(Boolean)));
 
   let best = null;
-  for (const q of uniq.slice(0, 4)) {
+  for (let qi = 0; qi < uniq.slice(0, 4).length; qi++) {
+    const q = uniq[qi];
     let cands = await pipedSearch(q, 'music_songs');
     if (!cands.length) cands = await invidiousSearch(q, 'music_songs');
     if (!cands.length) {
@@ -294,6 +295,16 @@ async function resolveYouTube(song) {
     cands = dedupeCandidates(cands);
     const scored = cands.map((c, i) => ({ ...c, score: scoreCandidate(c, song, i) })).sort((a, b) => b.score - a.score);
     const top = scored[0];
+    const rawTop = cands[0];
+    // 첫 질의(가수+곡명)에서 유튜브 뮤직 1순위가 말이 되면 그 결과를 우선 신뢰한다.
+    // (iTunes 영문 제목 ↔ 유튜브 한글 원제처럼 스크립트가 달라 점수만으로는 밀리는 경우를 살림)
+    if (qi === 0 && rawTop && !isExcludedText(rawTop.title) && (!rawTop.duration || (rawTop.duration >= 45 && rawTop.duration <= 900))) {
+      const durOk = !song.durationSec || !rawTop.duration || Math.abs(rawTop.duration - song.durationSec) <= 25;
+      if (durOk) {
+        best = [{ ...rawTop, score: Math.max(rawTop.score, top.score) + 0.1 }, ...scored.filter((c) => c.videoId !== rawTop.videoId)];
+        break;
+      }
+    }
     if (top && top.score >= 4.5) { best = scored; break; }
     if (top && top.score >= 2.5 && (!best || top.score > best[0].score)) best = scored;
   }
@@ -1545,7 +1556,7 @@ function boot() {
   }
 
   // 확인용 디버그 핸들 (읽기 위주)
-  window.__mmVersion = '1.2';
+  window.__mmVersion = '1.3';
   window.__mmErrors = [];
   window.addEventListener('error', (e) => { try { window.__mmErrors.push(String((e && e.message) || e)); } catch (x) {} });
   window.addEventListener('unhandledrejection', (e) => { try { window.__mmErrors.push('rejection: ' + ((e && e.reason && e.reason.message) || e.reason)); } catch (x) {} });
