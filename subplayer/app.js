@@ -50,10 +50,13 @@
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
 
   function loadSettings() {
+    var raw = lsGet(SETTINGS_KEY);
     var s = {};
-    try { s = JSON.parse(lsGet(SETTINGS_KEY) || '{}') || {}; } catch (e) { s = {}; }
+    try { s = JSON.parse(raw || '{}') || {}; } catch (e) { s = {}; }
+    // 저장한 적 없고 좁은 화면(폰 접은 화면 등)이면 글자 크기 기본값을 조금 작게
+    var defSize = (raw == null && window.innerWidth < 560) ? 24 : DEFAULTS.fontSize;
     var out = {
-      fontSize: clampNum(s.fontSize, 18, 60, DEFAULTS.fontSize),
+      fontSize: clampNum(s.fontSize, 18, 60, defSize),
       color: COLORS.indexOf(String(s.color || '').toLowerCase()) >= 0 ? String(s.color).toLowerCase() : DEFAULTS.color,
       bgOpacity: clampNum(s.bgOpacity, 0, 100, DEFAULTS.bgOpacity),
       bottom: clampNum(s.bottom, 2, 30, DEFAULTS.bottom)
@@ -130,13 +133,19 @@
   }
   function hideError() { errorBox.hidden = true; }
 
+  var _lastPlayIcon = '', _lastMuteIcon = '', _lastTimeText = '', _lastSeekVal = '';
   function updatePlayButton() {
     var icon = state.ended ? '#i-replay' : (state.playing ? '#i-pause' : '#i-play');
+    if (icon === _lastPlayIcon) return;
+    _lastPlayIcon = icon;
     playIcon.setAttribute('href', icon);
     playBtn.setAttribute('aria-label', state.ended ? '다시 재생' : (state.playing ? '일시정지' : '재생'));
   }
   function updateMuteIcon() {
-    muteIcon.setAttribute('href', state.muted ? '#i-mute' : '#i-volume');
+    var icon = state.muted ? '#i-mute' : '#i-volume';
+    if (icon === _lastMuteIcon) return;
+    _lastMuteIcon = icon;
+    muteIcon.setAttribute('href', icon);
     muteBtn.setAttribute('aria-label', state.muted ? '소리 켜기' : '소리 끄기');
   }
 
@@ -292,10 +301,15 @@
     var dur = state.duration || 0;
     if (!state.draggingSeek) {
       var pct = dur > 0 ? Math.max(0, Math.min(100, (state.curTime / dur) * 100)) : 0;
-      seekBar.value = String(Math.round(pct * 10));
-      seekBar.style.setProperty('--seek', pct.toFixed(2) + '%');
+      var val = String(Math.round(pct * 10));
+      if (val !== _lastSeekVal) {
+        _lastSeekVal = val;
+        seekBar.value = val;
+        seekBar.style.setProperty('--seek', pct.toFixed(2) + '%');
+      }
     }
-    timeLabel.textContent = SP.formatTime(state.curTime) + ' / ' + SP.formatTime(dur);
+    var tText = SP.formatTime(state.curTime) + ' / ' + SP.formatTime(dur);
+    if (tText !== _lastTimeText) { _lastTimeText = tText; timeLabel.textContent = tText; }
     updatePlayButton();
     updateMuteIcon();
   }
