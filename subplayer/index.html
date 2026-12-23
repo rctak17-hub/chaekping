@@ -123,6 +123,38 @@
       </div>
     </div>
 
+    <!-- 화면 크기 · 비율 -->
+    <div class="viewbar" id="viewBar" aria-label="화면 크기 조절">
+      <div class="view-row">
+        <span class="view-label">화면 크기</span>
+        <div class="seg" id="sizePresets" role="group" aria-label="화면 크기 프리셋">
+          <button type="button" class="seg-btn" data-size="60" aria-pressed="false">작게</button>
+          <button type="button" class="seg-btn" data-size="80" aria-pressed="false">보통</button>
+          <button type="button" class="seg-btn" data-size="100" aria-pressed="true">크게</button>
+          <button type="button" class="seg-btn" data-size="fit" aria-pressed="false">꽉 차게</button>
+        </div>
+        <span class="view-val" id="sizeVal">100%</span>
+      </div>
+      <div class="view-row">
+        <input type="range" id="sizeRange" class="view-range" min="40" max="100" step="5" value="100" aria-label="화면 크기 미세 조절 (%)">
+      </div>
+      <div class="view-row">
+        <span class="view-label">비율</span>
+        <div class="seg" id="ratioPresets" role="group" aria-label="화면 비율">
+          <button type="button" class="seg-btn on" data-ratio="16:9" aria-pressed="true">16:9</button>
+          <button type="button" class="seg-btn" data-ratio="4:3" aria-pressed="false">4:3</button>
+          <button type="button" class="seg-btn" data-ratio="21:9" aria-pressed="false">21:9</button>
+          <button type="button" class="seg-btn" data-ratio="free" aria-pressed="false">자유</button>
+        </div>
+        <span class="view-val" id="ratioVal"></span>
+      </div>
+      <div class="view-row free-row" id="freeRow" hidden>
+        <span class="view-label">높이</span>
+        <input type="range" id="freeHRange" class="view-range" min="20" max="80" step="5" value="45" aria-label="영상 높이 (화면 높이 %)">
+        <span class="view-val" id="freeHVal">45%</span>
+      </div>
+    </div>
+
     <p class="shortcut-hint">
       <span class="kbd-hint">PC 단축키</span>
       <kbd>Space</kbd> 재생/일시정지
@@ -147,6 +179,25 @@
         <input id="videoFile" type="file" accept="video/*,.mkv,.mp4,.webm,.mov,.m4v" hidden>
         <span class="file-name" id="videoName">동영상 없음</span>
       </div>
+      <div class="yt-privacy">
+        <label class="switch" title="youtube-nocookie.com으로 불러와 맞춤 광고·추적을 줄여요">
+          <input type="checkbox" id="nocookieToggle" checked>
+          <span class="switch-slider"></span>
+          <span class="switch-label">추적 적은 임베드 (youtube-nocookie)</span>
+        </label>
+        <span class="privacy-note">광고는 그대로 나와요 · 추적만 줄여요</span>
+      </div>
+      <details class="ad-tips" id="adTips">
+        <summary><svg class="ic"><use href="#i-chev-down"/></svg> 광고 없이 보는 팁</summary>
+        <div class="ad-tips-body">
+          <ul>
+            <li><b>Brave 브라우저</b> 또는 PC에서 <b>uBlock Origin</b> 같은 광고 차단 확장을 쓰면 유튜브 광고 대부분이 걸러져요.</li>
+            <li><b>YouTube Premium</b>에 로그인한 브라우저에서는 광고가 나오지 않아요.</li>
+            <li>동영상 파일을 받아 <b>동영상 파일 열기</b>로 불러오면 광고가 0%예요. 자막(.srt/.smi)도 그대로 쓸 수 있어요.</li>
+          </ul>
+          <p class="ad-tips-note">유튜브 공식 임베드(iframe) 안에서 재생되는 광고는 웹페이지에서 차단·건너뛰기가 불가능해요. 그래서 이 앱에는 '광고 제거' 버튼을 넣지 않았어요.</p>
+        </div>
+      </details>
       <div class="recent" id="recentWrap">
         <div class="recent-head">
           <span>최근 본 유튜브</span>
@@ -234,7 +285,7 @@
 
 <footer class="foot">
   <p class="credit">- Hong's Soft -</p>
-  <p class="ver">자막 플레이어 · 웹 v1.0</p>
+  <p class="ver">자막 플레이어 · 웹 v1.1</p>
 </footer>
 
 <script src="parser.js"></script>

@@ -6,6 +6,7 @@
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
 
   /* ---------- DOM ---------- */
+  var layout = $('.layout');
   var stage = $('#stage');
   var videoArea = $('#videoArea');
   var ytHost = $('#ytHost');
@@ -27,6 +28,10 @@
   var speedSel = $('#speedSel');
   var muteBtn = $('#muteBtn'), muteIcon = $('#muteIcon');
   var fsBtn = $('#fsBtn'), fsIcon = $('#fsIcon'), fsLabel = $('#fsLabel');
+  var sizePresets = $('#sizePresets'), sizeRange = $('#sizeRange'), sizeVal = $('#sizeVal');
+  var ratioPresets = $('#ratioPresets'), ratioVal = $('#ratioVal');
+  var freeRow = $('#freeRow'), freeHRange = $('#freeHRange'), freeHVal = $('#freeHVal');
+  var nocookieToggle = $('#nocookieToggle');
 
   var ytForm = $('#ytForm'), ytUrl = $('#ytUrl');
   var videoFile = $('#videoFile'), videoName = $('#videoName');
@@ -43,8 +48,10 @@
   /* ---------- 설정 · 상태 ---------- */
   var SETTINGS_KEY = 'subplayer.settings.v1';
   var RECENT_KEY = 'subplayer.recent.v1';
-  var DEFAULTS = { fontSize: 32, color: '#ffffff', bgOpacity: 60, bottom: 8 };
+  var DEFAULTS = { fontSize: 32, color: '#ffffff', bgOpacity: 60, bottom: 8, size: 100, ratio: '16:9', freeH: 45, nocookie: true };
   var COLORS = ['#ffffff', '#ffe14d', '#8dff6a', '#6fd3ff', '#ff8fc7'];
+  var RATIOS = ['16:9', '4:3', '21:9', 'free'];
+  var RATIO_NUM = { '16:9': 16 / 9, '4:3': 4 / 3, '21:9': 21 / 9, 'free': 99 };
 
   function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -59,7 +66,11 @@
       fontSize: clampNum(s.fontSize, 18, 60, defSize),
       color: COLORS.indexOf(String(s.color || '').toLowerCase()) >= 0 ? String(s.color).toLowerCase() : DEFAULTS.color,
       bgOpacity: clampNum(s.bgOpacity, 0, 100, DEFAULTS.bgOpacity),
-      bottom: clampNum(s.bottom, 2, 30, DEFAULTS.bottom)
+      bottom: clampNum(s.bottom, 2, 30, DEFAULTS.bottom),
+      size: s.size === 'fit' ? 'fit' : clampNum(s.size, 40, 100, DEFAULTS.size),
+      ratio: RATIOS.indexOf(String(s.ratio || '')) >= 0 ? String(s.ratio) : DEFAULTS.ratio,
+      freeH: clampNum(s.freeH, 20, 80, DEFAULTS.freeH),
+      nocookie: s.nocookie !== false
     };
     return out;
   }
@@ -79,6 +90,8 @@
     ytReady: false,
     ytApiPromise: null,
     ytPendingId: null,
+    ytPendingStart: 0,
+    ytGen: 0,
     ytError: null,
     objectUrl: null,
     fileName: '',
@@ -99,6 +112,70 @@
     settings: loadSettings()
   };
   window.__sub = state;
+
+  /* ---------- 화면 크기 · 비율 ---------- */
+  function baseColWidth() {
+    var vw = document.documentElement.clientWidth || window.innerWidth;
+    if (vw <= 560) return Math.max(200, vw - 20);
+    if (vw <= 960) return Math.max(300, vw - 32);
+    var lw = Math.min(1280, vw) - 32;
+    return Math.max(400, lw - 392 - 18);
+  }
+
+  var _subScaleRaf = 0;
+  function scheduleSubScale() {
+    if (typeof requestAnimationFrame !== 'function') { updateSubScale(); return; }
+    if (_subScaleRaf) return;
+    _subScaleRaf = requestAnimationFrame(function () { _subScaleRaf = 0; updateSubScale(); });
+  }
+  // 자막 크기를 플레이어 실제 폭에 비례하게 맞춤(칸 전체 폭 = 1.0 기준)
+  function updateSubScale() {
+    var w;
+    if (inFs()) w = stage.clientWidth || window.innerWidth;
+    else w = videoArea.clientWidth || stage.clientWidth;
+    var base = baseColWidth();
+    var sc = base > 0 ? w / base : 1;
+    sc = Math.max(0.35, Math.min(2.4, sc));
+    stage.style.setProperty('--sub-scale', sc.toFixed(3));
+  }
+
+  function updateViewUI() {
+    var s = state.settings;
+    var fit = s.size === 'fit';
+    Array.prototype.forEach.call(sizePresets.querySelectorAll('.seg-btn'), function (b) {
+      var on = fit ? b.dataset.size === 'fit' : String(s.size) === b.dataset.size;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    sizeRange.value = fit ? '100' : String(s.size);
+    sizeVal.textContent = fit ? '전체 폭' : s.size + '%';
+    Array.prototype.forEach.call(ratioPresets.querySelectorAll('.seg-btn'), function (b) {
+      var on = b.dataset.ratio === s.ratio;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    ratioVal.textContent = s.ratio === 'free' ? '높이 자유' : '';
+    freeRow.hidden = s.ratio !== 'free';
+    freeHRange.value = String(s.freeH);
+    freeHVal.textContent = s.freeH + '%';
+    if (nocookieToggle) nocookieToggle.checked = !!s.nocookie;
+  }
+
+  function applyViewSettings() {
+    var s = state.settings;
+    var fit = s.size === 'fit';
+    layout.classList.toggle('size-wide', fit);
+    stage.classList.toggle('ratio-free', s.ratio === 'free');
+    if (fit) stage.style.removeProperty('--size-pct');
+    else stage.style.setProperty('--size-pct', s.size + '%');
+    var parts = s.ratio === 'free' ? ['16', '9'] : s.ratio.split(':');
+    stage.style.setProperty('--ar-w', parts[0]);
+    stage.style.setProperty('--ar-h', parts[1]);
+    stage.style.setProperty('--ar-num', String(RATIO_NUM[s.ratio] || 16 / 9));
+    stage.style.setProperty('--free-h', String(s.freeH));
+    updateViewUI();
+    scheduleSubScale();
+  }
 
   /* ---------- 공용 UI ---------- */
   var toastTimer = 0;
@@ -443,7 +520,9 @@
       if (state.ytReady) return Promise.resolve(state.ytPlayer);
       return new Promise(function (resolve) { state._ytReadyResolve = resolve; });
     }
+    var gen = state.ytGen;
     return loadYouTubeApi().then(function (YT) {
+      if (gen !== state.ytGen) return Promise.reject(new Error('플레이어 재설정'));
       return new Promise(function (resolve, reject) {
         var settled = false;
         var timer = setTimeout(function () {
@@ -459,6 +538,8 @@
         var p = new YT.Player(ytPlayerEl, {
           width: '100%',
           height: '100%',
+          // 기본은 youtube-nocookie.com(추적 적은 임베드). 재생이 막히는 영상은 설정에서 끌 수 있음
+          host: state.settings.nocookie ? 'https://www.youtube-nocookie.com' : 'https://www.youtube.com',
           playerVars: {
             autoplay: 0,
             controls: 0,
@@ -477,8 +558,14 @@
               state.ytReady = true;
               if (state.ytPendingId) {
                 var id = state.ytPendingId;
+                var st = state.ytPendingStart || 0;
                 state.ytPendingId = null;
-                try { p.loadVideoById(id); applySpeed(); } catch (e) {}
+                state.ytPendingStart = 0;
+                try {
+                  if (st > 0.5) p.loadVideoById({ videoId: id, startSeconds: st });
+                  else p.loadVideoById(id);
+                  applySpeed();
+                } catch (e) {}
               }
               if (state._ytReadyResolve) { state._ytReadyResolve(); state._ytReadyResolve = null; }
             },
@@ -500,6 +587,18 @@
     });
   }
 
+  function resetYtPlayer() {
+    state.ytGen++;
+    try { if (state.ytPlayer && typeof state.ytPlayer.destroy === 'function') state.ytPlayer.destroy(); } catch (e) {}
+    state.ytPlayer = null;
+    state.ytReady = false;
+    state._ytReadyResolve = null;
+    state.ytPendingId = null;
+    state.ytPendingStart = 0;
+    try { ytHost.innerHTML = '<div id="ytPlayer"></div>'; } catch (e) {}
+    ytPlayerEl = $('#ytPlayer');
+  }
+
   function onYtError(code) {
     state.ytError = code;
     state.playing = false;
@@ -508,7 +607,7 @@
     if (code === 2) msg = '유튜브 주소가 올바르지 않아요.';
     else if (code === 5) msg = '이 브라우저에서 영상을 재생하지 못했어요.';
     else if (code === 100) msg = '영상을 찾을 수 없어요. 삭제되었거나 비공개 영상이에요.';
-    else if (code === 101 || code === 150) msg = '이 영상은 다른 사이트에서 재생할 수 없게 막혀 있어요.';
+    else if (code === 101 || code === 150) msg = '이 영상은 다른 사이트에서 재생할 수 없게 막혀 있어요.' + (state.settings.nocookie ? " '추적 적은 임베드'를 끄고 다시 시도해 보세요." : '');
     else msg = '유튜브 영상을 재생하지 못했어요. (' + code + ')';
     var url = state.ytId ? ('https://www.youtube.com/watch?v=' + state.ytId) : '';
     showError(msg, url);
@@ -532,21 +631,28 @@
     state.ytError = null;
     state.ended = false;
     state.playing = false;
-    state.curTime = 0;
+    state.curTime = opts.startAt || 0;
     state.duration = 0;
     state.curIdx = -2;
+    state.ytPendingStart = opts.startAt || 0;
     ytHost.hidden = false;
     showPlaceholder('loading');
     fsQuick.hidden = false;
-    addRecent(id, opts.title || '');
-    fetchYtTitle(id);
+    if (!opts.skipRecent) {
+      addRecent(id, opts.title || '');
+      fetchYtTitle(id);
+    }
     updateTick();
 
+    var gen = state.ytGen;
     ensureYtPlayer().then(function (p) {
+      if (gen !== state.ytGen) return;
       if (state.mode !== 'yt' || state.ytId !== id) return;
       try {
         if (state.ytReady && p.loadVideoById) {
-          p.loadVideoById(id);
+          if (opts.startAt && opts.startAt > 0.5) p.loadVideoById({ videoId: id, startSeconds: opts.startAt });
+          else p.loadVideoById(id);
+          state.ytPendingStart = 0;
           applySpeed();
         } else {
           state.ytPendingId = id;
@@ -555,6 +661,7 @@
         showError('유튜브 영상을 불러오지 못했어요.', 'https://www.youtube.com/watch?v=' + id);
       }
     }).catch(function (err) {
+      if (gen !== state.ytGen) return;
       if (window.console && console.warn) console.warn('[SubPlayer]', err && err.message);
       if (state.mode !== 'yt' || state.ytId !== id) return;
       showError('유튜브 플레이어를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.', 'https://www.youtube.com/watch?v=' + id);
@@ -779,6 +886,7 @@
     // 포커스를 스테이지 밖으로 되돌려 단축키가 계속 먹도록
     setTimeout(function () { try { window.focus(); } catch (e) {} }, 60);
     showFsControls();
+    scheduleSubScale();
   }
   function exitFullscreen() {
     state.fallbackFs = false;
@@ -792,6 +900,7 @@
     document.documentElement.classList.remove('fs-open');
     clearTimeout(hideTimer);
     updateFsButton();
+    scheduleSubScale();
   }
   function toggleFullscreen() {
     if (inFs()) exitFullscreen(); else enterFullscreen();
@@ -809,6 +918,7 @@
       clearTimeout(hideTimer);
       updateFsButton();
     }
+    scheduleSubScale();
   }
   document.addEventListener('fullscreenchange', onFsChange);
   document.addEventListener('webkitfullscreenchange', onFsChange);
@@ -907,6 +1017,41 @@
     state.curIdx = -2;
     updateTick();
     toast(state.showSubs ? '자막 표시' : '자막 숨김', 1000);
+  });
+
+  /* ---------- 화면 크기 · 비율 · 임베드 설정 ---------- */
+  sizePresets.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.seg-btn') : null;
+    if (!b) return;
+    var v = b.dataset.size;
+    state.settings.size = v === 'fit' ? 'fit' : clampNum(v, 40, 100, DEFAULTS.size);
+    applyViewSettings(); saveSettings();
+    toast(state.settings.size === 'fit' ? '화면 꽉 차게' : '화면 크기 ' + state.settings.size + '%', 900);
+  });
+  sizeRange.addEventListener('input', function () {
+    state.settings.size = clampNum(sizeRange.value, 40, 100, DEFAULTS.size);
+    applyViewSettings(); saveSettings();
+  });
+  ratioPresets.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.seg-btn') : null;
+    if (!b) return;
+    state.settings.ratio = b.dataset.ratio;
+    applyViewSettings(); saveSettings();
+    toast('화면 비율 ' + (state.settings.ratio === 'free' ? '자유' : state.settings.ratio), 900);
+  });
+  freeHRange.addEventListener('input', function () {
+    state.settings.freeH = clampNum(freeHRange.value, 20, 80, DEFAULTS.freeH);
+    applyViewSettings(); saveSettings();
+  });
+  nocookieToggle.addEventListener('change', function () {
+    state.settings.nocookie = !!nocookieToggle.checked;
+    saveSettings();
+    toast(state.settings.nocookie ? 'youtube-nocookie 임베드로 바꿨어요' : '일반 유튜브 임베드로 바꿨어요', 1500);
+    if (state.mode === 'yt' && state.ytId) {
+      var curId = state.ytId, curT = state.curTime || 0;
+      resetYtPlayer();
+      loadYouTube(curId, { skipRecent: true, startAt: curT });
+    }
   });
 
   /* ---------- 스타일 ---------- */
@@ -1047,6 +1192,7 @@
 
   /* ---------- 시작 ---------- */
   applyStyleSettings();
+  applyViewSettings();
   updateSyncUI();
   updateMuteIcon();
   updatePlayButton();
@@ -1054,6 +1200,11 @@
   renderCueList();
   setSubInfo();
   if (window.innerWidth < 960) setCueOpen(false);
+
+  window.addEventListener('resize', function () { scheduleSubScale(); });
+  if (typeof ResizeObserver === 'function') {
+    try { new ResizeObserver(function () { scheduleSubScale(); }).observe(stage); } catch (e) {}
+  }
 
   setInterval(tick, 100);
 

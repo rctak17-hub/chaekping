@@ -1,6 +1,6 @@
 /* 자막 플레이어 서비스 워커 — 우리 사이트 파일만 다루고, 늘 새 판을 먼저 받아 옵니다(인터넷이 없을 때만 저장본).
    유튜브·oEmbed·썸네일 등 다른 출처 요청은 가로채지 않습니다. */
-const CACHE = 'subplayer-web-v1';
+const CACHE = 'subplayer-web-v2';
 const SHELL = ['./', './index.html', './style.css', './parser.js', './app.js', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
