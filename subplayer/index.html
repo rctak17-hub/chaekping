@@ -26,8 +26,8 @@
   <symbol id="i-replay" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></g></symbol>
   <symbol id="i-expand" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></g></symbol>
   <symbol id="i-compress" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h5V3M21 8h-5V3M3 16h5v5M21 16h-5v5"/></g></symbol>
-  <symbol id="i-back5" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9l5 4"/><path d="M6 9h7a6 6 0 1 1 0 12h-2"/></g><text x="12.2" y="16.2" font-size="6.5" font-weight="800" fill="currentColor" text-anchor="middle" font-family="Arial,sans-serif">5</text></symbol>
-  <symbol id="i-fwd5" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5l5 4-5 4"/><path d="M18 9h-7a6 6 0 1 0 0 12h2"/></g><text x="11.8" y="16.2" font-size="6.5" font-weight="800" fill="currentColor" text-anchor="middle" font-family="Arial,sans-serif">5</text></symbol>
+  <symbol id="i-back10" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9l5 4"/><path d="M6 9h7a6 6 0 1 1 0 12h-2"/></g><text x="12.2" y="16.2" font-size="5.7" font-weight="800" fill="currentColor" text-anchor="middle" font-family="Arial,sans-serif">10</text></symbol>
+  <symbol id="i-fwd10" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5l5 4-5 4"/><path d="M18 9h-7a6 6 0 1 0 0 12h2"/></g><text x="11.8" y="16.2" font-size="5.7" font-weight="800" fill="currentColor" text-anchor="middle" font-family="Arial,sans-serif">10</text></symbol>
   <symbol id="i-volume" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor" stroke-width="1.5"/><path d="M17 9a4.5 4.5 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11"/></g></symbol>
   <symbol id="i-mute" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor" stroke-width="1.5"/><path d="M17 9l5 6M22 9l-5 6"/></g></symbol>
   <symbol id="i-link" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2"/><path d="M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/></g></symbol>
@@ -91,11 +91,11 @@
           <button id="playBtn" class="ctrl-btn play-btn" type="button" aria-label="재생" title="재생/일시정지 (Space)">
             <svg class="ic"><use id="playIcon" href="#i-play"/></svg>
           </button>
-          <button id="backBtn" class="ctrl-btn opt-desktop" type="button" aria-label="5초 뒤로" title="5초 뒤로 (←)">
-            <svg class="ic"><use href="#i-back5"/></svg>
+          <button id="backBtn" class="ctrl-btn" type="button" aria-label="10초 뒤로" title="10초 뒤로 (←)">
+            <svg class="ic"><use href="#i-back10"/></svg>
           </button>
-          <button id="fwdBtn" class="ctrl-btn opt-desktop" type="button" aria-label="5초 앞으로" title="5초 앞으로 (→)">
-            <svg class="ic"><use href="#i-fwd5"/></svg>
+          <button id="fwdBtn" class="ctrl-btn" type="button" aria-label="10초 앞으로" title="10초 앞으로 (→)">
+            <svg class="ic"><use href="#i-fwd10"/></svg>
           </button>
           <span class="time-label" id="timeLabel">0:00 / 0:00</span>
           <span class="spacer"></span>
@@ -158,7 +158,7 @@
     <p class="shortcut-hint">
       <span class="kbd-hint">PC 단축키</span>
       <kbd>Space</kbd> 재생/일시정지
-      <kbd>←</kbd><kbd>→</kbd> 5초 이동
+      <kbd>←</kbd><kbd>→</kbd> 10초 이동
       <kbd>[</kbd><kbd>]</kbd> 싱크 ±0.5초
       <kbd>F</kbd> 전체화면
     </p>
@@ -174,6 +174,31 @@
         <input id="ytUrl" type="text" inputmode="url" enterkeyhint="go" placeholder="유튜브 주소 또는 11자리 영상 ID" aria-label="유튜브 주소">
         <button type="submit" class="primary-btn">불러오기</button>
       </form>
+      <div class="yt-search" id="ytSearchBox">
+        <form id="ytSearchForm" class="yt-form search-form" autocomplete="off">
+          <input id="ytSearchQ" type="search" enterkeyhint="search" placeholder="유튜브 검색어" aria-label="유튜브 검색어">
+          <button type="submit" class="primary-btn search-btn" id="ytSearchBtn"><svg class="ic"><use href="#i-search"/></svg><span>검색</span></button>
+        </form>
+        <div class="search-status-row">
+          <span class="search-status" id="ytSearchStatus">검색어를 넣으면 유튜브 영상을 찾아 드려요.</span>
+          <a class="yt-search-out" id="ytSearchOut" href="https://www.youtube.com/results?search_query=" target="_blank" rel="noopener">유튜브에서 검색 ↗</a>
+        </div>
+        <div class="search-results" id="ytSearchResults" hidden></div>
+      </div>
+      <div class="quality-row" id="qualityRow">
+        <label class="quality-label" for="qualitySel">화질</label>
+        <select id="qualitySel" class="speed-sel quality-sel" aria-label="유튜브 화질" title="유튜브 IFrame 정책상 선택한 화질은 참고값으로만 쓰이고, 브라우저·영상에 따라 자동 조절될 수 있어요.">
+          <option value="auto">자동</option>
+          <option value="144" selected>144p (최저)</option>
+          <option value="240">240p</option>
+          <option value="360">360p</option>
+          <option value="480">480p</option>
+          <option value="720">720p</option>
+          <option value="1080">1080p</option>
+        </select>
+        <span class="quality-now" id="qualityNow" title="유튜브 플레이어가 실제로 적용한 화질">현재: -</span>
+      </div>
+      <p class="hint quality-hint">유튜브 정책상 화질 선택은 참고값이고, 실제 화질은 자동 조절될 수 있어요.</p>
       <div class="row-btns">
         <label class="file-btn" for="videoFile"><svg class="ic"><use href="#i-folder"/></svg> 동영상 파일 열기</label>
         <input id="videoFile" type="file" accept="video/*,.mkv,.mp4,.webm,.mov,.m4v" hidden>
@@ -226,13 +251,13 @@
       <div class="sync-box">
         <div class="sync-head"><span>싱크 보정</span><span class="sync-val" id="syncVal">0.0초</span></div>
         <div class="sync-btns">
-          <button type="button" class="chip" data-sync="-1">-1.0초</button>
-          <button type="button" class="chip" data-sync="-0.5">-0.5초</button>
-          <button type="button" class="chip" data-sync="0.5">+0.5초</button>
-          <button type="button" class="chip" data-sync="1">+1.0초</button>
+          <button type="button" class="chip" data-sync="-1" title="길게 누르면 연속 조절">-1.0초</button>
+          <button type="button" class="chip" data-sync="-0.5" title="길게 누르면 연속 조절">-0.5초</button>
+          <button type="button" class="chip" data-sync="0.5" title="길게 누르면 연속 조절">+0.5초</button>
+          <button type="button" class="chip" data-sync="1" title="길게 누르면 연속 조절">+1.0초</button>
           <button type="button" class="chip reset" id="syncReset">초기화</button>
         </div>
-        <p class="hint">+는 자막이 조금 늦게, -는 조금 빠르게 나와요.</p>
+        <p class="hint">+는 자막이 조금 늦게, -는 조금 빠르게 나와요. 버튼을 길게 누르면 연속으로 조절돼요.</p>
       </div>
     </section>
 
@@ -274,6 +299,7 @@
           <svg class="ic"><use href="#i-search"/></svg>
           <input type="search" id="cueSearch" placeholder="대사 검색" aria-label="대사 검색" autocomplete="off">
         </div>
+        <p class="cue-hint">대사를 누르면 그 시간으로 영상이 이동해요.</p>
         <div class="cue-list" id="cueList">
           <p class="cue-empty">자막 파일을 불러오면 대사가 여기에 나와요.</p>
         </div>
@@ -285,7 +311,7 @@
 
 <footer class="foot">
   <p class="credit">- Hong's Soft -</p>
-  <p class="ver">자막 플레이어 · 웹 v1.1</p>
+  <p class="ver">자막 플레이어 · 웹 v1.2</p>
 </footer>
 
 <script src="parser.js"></script>

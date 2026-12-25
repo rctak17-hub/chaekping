@@ -314,12 +314,60 @@ img{display:block}
 .yt-form input:focus{border-color:var(--acc); box-shadow:0 0 0 3px rgba(90,160,255,.16)}
 .primary-btn{
   height:44px; padding:0 15px; border-radius:12px; flex:0 0 auto;
+  display:inline-flex; align-items:center; justify-content:center; gap:5px;
   background:linear-gradient(145deg,#6db0ff,#3a5cff); color:#fff;
   font-weight:800; font-size:14px; box-shadow:0 6px 16px rgba(58,92,255,.32);
   transition:transform .1s, filter .15s;
 }
+.primary-btn .ic{width:16px; height:16px}
 .primary-btn:hover{filter:brightness(1.08)}
 .primary-btn:active{transform:scale(.96)}
+.primary-btn:disabled{opacity:.6; cursor:default; filter:none; transform:none}
+
+/* 유튜브 검색 */
+.yt-search{margin-top:9px}
+.search-form input{height:42px}
+.search-btn{height:42px; padding:0 12px; font-size:13.5px}
+.search-status-row{
+  display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:4px 8px;
+  margin-top:6px; min-height:17px; font-size:11.5px; color:var(--hint); line-height:1.35;
+}
+.search-status{min-width:0; flex:1 1 auto}
+.yt-search-out{color:var(--acc-bright); font-weight:700; font-size:11.5px; white-space:nowrap; flex:0 0 auto}
+.yt-search-out:hover{text-decoration:underline}
+.search-results{
+  margin-top:7px; display:flex; flex-direction:column; gap:5px;
+  max-height:256px; overflow-y:auto; padding-right:2px; scrollbar-width:thin;
+}
+.search-empty{font-size:12px; color:var(--hint); margin:2px 2px 0; line-height:1.5}
+.sr-item{
+  display:flex; align-items:center; gap:9px; width:100%; padding:5px 6px;
+  border-radius:11px; text-align:left; flex:0 0 auto;
+  background:rgba(255,255,255,.035); border:1px solid transparent;
+  transition:background .15s, border-color .15s, transform .08s;
+}
+.sr-item:hover{background:rgba(90,160,255,.14); border-color:rgba(90,160,255,.35)}
+.sr-item:active{transform:scale(.99); background:rgba(90,160,255,.2)}
+.sr-item:focus-visible{outline:2px solid var(--acc); outline-offset:1px}
+.sr-thumb{width:92px; height:52px; border-radius:8px; object-fit:cover; background:#0a1120; flex:0 0 auto}
+.sr-info{min-width:0; flex:1 1 auto; display:flex; flex-direction:column; gap:2px}
+.sr-title{
+  font-size:12.5px; font-weight:700; color:var(--txt); line-height:1.35;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; overflow-wrap:anywhere;
+}
+.sr-meta{font-size:11px; color:var(--hint); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+
+/* 유튜브 화질 */
+.quality-row{display:flex; align-items:center; gap:8px; margin-top:10px; min-width:0}
+.quality-label{font-size:12px; font-weight:700; color:var(--dim); flex:0 0 auto}
+.quality-sel{flex:1 1 auto; min-width:0; height:36px}
+.quality-now{
+  font-size:11.5px; font-weight:800; color:var(--acc-bright); white-space:nowrap;
+  font-variant-numeric:tabular-nums; flex:0 0 auto;
+  background:rgba(90,160,255,.12); border:1px solid rgba(90,160,255,.3);
+  padding:2px 8px; border-radius:999px;
+}
+.quality-hint{margin-top:5px}
 
 .row-btns{display:flex; align-items:center; gap:9px; margin-top:10px; min-width:0}
 .file-btn{
@@ -419,10 +467,12 @@ img{display:block}
   height:38px; padding:0 4px; border-radius:10px; white-space:nowrap;
   background:rgba(255,255,255,.06); border:1px solid var(--line);
   font-size:12.5px; font-weight:700; color:var(--txt);
-  transition:background .15s, transform .1s;
+  touch-action:manipulation; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none;
+  transition:background .15s, border-color .15s, transform .1s;
 }
 .chip:hover{background:rgba(90,160,255,.18); border-color:rgba(90,160,255,.45)}
 .chip:active{transform:scale(.95)}
+.chip.holding{background:rgba(90,160,255,.3); border-color:var(--acc); transform:scale(.95)}
 .chip.reset{color:var(--dim)}
 .hint{margin:8px 0 0; font-size:11px; color:var(--hint); line-height:1.45}
 
@@ -479,14 +529,23 @@ img{display:block}
   margin-top:8px; max-height:min(46vh, 430px); overflow-y:auto;
   display:flex; flex-direction:column; gap:4px; scrollbar-width:thin; padding-right:2px;
 }
+.cue-hint{margin:7px 2px 0; font-size:11px; color:var(--hint); line-height:1.4}
 .cue-item{
   display:flex; align-items:flex-start; gap:9px; width:100%;
-  padding:8px 9px; border-radius:10px; text-align:left;
+  padding:8px 9px; border-radius:10px; text-align:left; cursor:pointer;
   background:rgba(255,255,255,.035); border:1px solid transparent;
   font-size:13px; line-height:1.4; color:var(--txt);
-  transition:background .12s;
+  transition:background .12s, border-color .12s, transform .08s;
 }
-.cue-item:hover{background:rgba(90,160,255,.14)}
+.cue-item::after{
+  content:'▶'; font-size:9px; color:var(--acc-bright); opacity:0;
+  align-self:center; flex:0 0 auto; margin-left:auto; padding-left:4px;
+  transition:opacity .12s;
+}
+.cue-item:hover{background:rgba(90,160,255,.14); border-color:rgba(90,160,255,.3)}
+.cue-item:hover::after, .cue-item:focus-visible::after{opacity:.75}
+.cue-item:active{background:rgba(90,160,255,.28); transform:scale(.995)}
+.cue-item:focus-visible{outline:2px solid var(--acc); outline-offset:1px}
 .cue-item.on{background:rgba(90,160,255,.22); border-color:rgba(90,160,255,.55)}
 .cue-time{flex:0 0 auto; min-width:38px; font-size:11.5px; font-weight:800; color:var(--acc-bright); font-variant-numeric:tabular-nums; padding-top:1px}
 .cue-text{min-width:0; white-space:pre-wrap; overflow-wrap:anywhere}
@@ -507,13 +566,16 @@ img{display:block}
 }
 @media (max-width: 560px){
   .opt-desktop{display:none !important}
-  .ctrl-row{gap:6px}
+  .ctrl-row{gap:5px}
   .controls{padding-left:9px; padding-right:9px}
-  .time-label{font-size:12px}
-  .speed-sel{height:36px; padding:0 2px 0 6px; font-size:11.5px}
-  .fs-btn{height:40px; padding:0 11px; font-size:12.5px; gap:5px}
-  .play-btn{width:44px; height:44px}
-  .ctrl-btn{width:40px; height:40px}
+  .time-label{font-size:11.5px; margin-left:0}
+  .speed-sel{height:34px; padding:0 2px 0 5px; font-size:11px}
+  .fs-btn{height:38px; padding:0 9px; font-size:12px; gap:4px}
+  .fs-btn .ic{width:17px; height:17px}
+  .play-btn{width:42px; height:42px}
+  .ctrl-btn{width:36px; height:38px; border-radius:10px}
+  .quality-row{gap:6px}
+  .quality-now{font-size:11px; padding:2px 6px}
   .layout{padding-left:calc(var(--sal) + 10px); padding-right:calc(var(--sar) + 10px)}
   .brand-txt h1{font-size:16px}
   .chip{font-size:12px}
@@ -521,24 +583,25 @@ img{display:block}
   .card{padding:13px 12px 14px}
 }
 @media (max-width: 360px){
-  .speed-sel{display:none}
+  .ctrl-row .speed-sel{display:none}
 }
 
 /* ---------- 플레이어 자체가 좁아질 때(크기 조절·작은 폰) 컨트롤 축소 ---------- */
 @container (max-width: 560px){
   .opt-desktop{display:none !important}
-  .ctrl-row{gap:6px}
+  .ctrl-row{gap:5px}
   .controls{padding-left:9px; padding-right:9px}
-  .time-label{font-size:12px}
-  .speed-sel{height:36px; padding:0 2px 0 6px; font-size:11.5px}
-  .fs-btn{height:40px; padding:0 11px; font-size:12.5px; gap:5px}
-  .play-btn{width:44px; height:44px}
-  .ctrl-btn{width:40px; height:40px}
+  .time-label{font-size:11.5px; margin-left:0}
+  .speed-sel{height:34px; padding:0 2px 0 5px; font-size:11px}
+  .fs-btn{height:38px; padding:0 8px; font-size:11.5px; gap:4px}
+  .fs-btn .ic{width:16px; height:16px}
+  .play-btn{width:42px; height:42px}
+  .ctrl-btn{width:36px; height:38px; border-radius:10px}
   .fs-quick{width:36px; height:36px; top:8px; right:8px}
   .fs-quick .ic{width:17px; height:17px}
 }
 @container (max-width: 360px){
-  .speed-sel{display:none}
+  .ctrl-row .speed-sel{display:none}
   .time-label{font-size:11.5px}
 }
 @container (max-width: 280px){
