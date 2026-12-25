@@ -28,6 +28,14 @@
   var speedSel = $('#speedSel');
   var muteBtn = $('#muteBtn'), muteIcon = $('#muteIcon');
   var fsBtn = $('#fsBtn'), fsIcon = $('#fsIcon'), fsLabel = $('#fsLabel');
+  var mirrorBtn = $('#mirrorBtn');
+  var mirrorModal = $('#mirrorModal'), mirrorClose = $('#mirrorClose');
+  var mirrorFsBtn = $('#mirrorFsBtn'), mirrorCapStatus = $('#mirrorCapStatus');
+  var mirrorPresentBtn = $('#mirrorPresentBtn'), presentStatus = $('#presentStatus');
+  var remoteRow = $('#remoteRow'), mirrorRemoteBtn = $('#mirrorRemoteBtn'), presentMsg = $('#presentMsg');
+  var deviceTabs = $('#deviceTabs'), guideMain = $('#guideMain'), guideAlt = $('#guideAlt');
+  var copyUrlBtn = $('#copyUrlBtn'), copyShareBtn = $('#copyShareBtn'), shareUrlText = $('#shareUrlText');
+  var mirrorQuick = $('#mirrorQuick'), mqExit = $('#mqExit'), mqSyncVal = $('#mqSyncVal');
   var sizePresets = $('#sizePresets'), sizeRange = $('#sizeRange'), sizeVal = $('#sizeVal');
   var ratioPresets = $('#ratioPresets'), ratioVal = $('#ratioVal');
   var freeRow = $('#freeRow'), freeHRange = $('#freeHRange'), freeHVal = $('#freeHVal');
@@ -129,6 +137,15 @@
     draggingSeek: false,
     ctrlHover: false,
     fallbackFs: false,
+    // v1.3 미러링 · TV
+    mirror: false,           // 미러링용 전체화면 중인지
+    mirrorOpen: false,       // TV · 미러링 패널이 열려 있는지
+    wakeLock: null,          // Screen Wake Lock 객체
+    wakeWanted: false,
+    wakeState: 'idle',       // idle | active | denied | unsupported
+    device: null,            // 안내 탭(자동 감지): android | pc | ios
+    pendingSync: null,       // ?sync= 로 진입한 값 — 자막을 불러올 때 한 번 반영
+    shareUrl: '',
     settings: loadSettings()
   };
   window.__sub = state;
@@ -151,7 +168,7 @@
   // 자막 크기를 플레이어 실제 폭에 비례하게 맞춤(칸 전체 폭 = 1.0 기준)
   function updateSubScale() {
     var w;
-    if (inFs()) w = stage.clientWidth || window.innerWidth;
+    if (inFs()) w = state.mirror ? (videoArea.clientWidth || stage.clientWidth || window.innerWidth) : (stage.clientWidth || window.innerWidth);
     else w = videoArea.clientWidth || stage.clientWidth;
     var base = baseColWidth();
     var sc = base > 0 ? w / base : 1;
@@ -351,6 +368,7 @@
     syncVal.textContent = formatOffset(v);
     syncVal.classList.toggle('plus', v > 0);
     syncVal.classList.toggle('minus', v < 0);
+    if (mqSyncVal) mqSyncVal.textContent = formatOffset(v);
   }
   function adjustSync(delta) {
     var v = Math.round((state.syncOffset + delta) * 10) / 10;
@@ -1032,6 +1050,11 @@
       state.subName = file.name;
       state.format = res.format;
       state.syncOffset = 0;
+      // 공유 URL(?sync=)로 들어온 경우, 자막을 새로 골라도 그 싱크값을 한 번 반영
+      if (state.pendingSync != null && isFinite(state.pendingSync)) {
+        state.syncOffset = state.pendingSync;
+      }
+      state.pendingSync = null;
       state.curIdx = -2;
       updateSyncUI();
       setSubInfo();
@@ -1058,9 +1081,10 @@
     clearTimeout(hideTimer);
     if (!inFs()) return;
     if (state.ctrlHover || state.draggingSeek) return;
+    var delay = state.mirror ? 3000 : 2600; // 미러링 전체화면은 약 3초 무조작 시 숨김
     hideTimer = setTimeout(function () {
       if (inFs() && !state.ctrlHover && !state.draggingSeek) stage.classList.add('ctrl-hidden');
-    }, 2600);
+    }, delay);
   }
   function showFsControls() {
     if (!inFs()) return;
@@ -1096,6 +1120,14 @@
   }
   function exitFullscreen() {
     state.fallbackFs = false;
+    // 미러링 전체화면에서 나가면 화면 꺼짐 방지·가로 잠금도 같이 정리
+    if (state.mirror) {
+      state.mirror = false;
+      stage.classList.remove('is-mirror');
+      releaseWakeLock();
+      unlockOrientation();
+      updateMirrorCapabilities();
+    }
     try {
       if (document.fullscreenElement || document.webkitFullscreenElement) {
         var ex = document.exitFullscreen || document.webkitExitFullscreen;
@@ -1118,7 +1150,16 @@
       document.documentElement.classList.add('fs-open');
       updateFsButton();
       showFsControls();
+      if (state.mirror) lockLandscape();
     } else if (!state.fallbackFs) {
+      // 사용자가 ESC·뒤로가기로 전체화면을 나가면 미러링 상태·화면 꺼짐 방지도 정리
+      if (state.mirror) {
+        state.mirror = false;
+        stage.classList.remove('is-mirror');
+        releaseWakeLock();
+        unlockOrientation();
+        updateMirrorCapabilities();
+      }
       stage.classList.remove('is-fs', 'ctrl-hidden');
       document.documentElement.classList.remove('fs-open');
       clearTimeout(hideTimer);
@@ -1154,6 +1195,314 @@
     if (inFs()) showFsControls();
   });
   controls.addEventListener('touchstart', function () { if (inFs()) showFsControls(); }, { passive: true });
+
+  /* ---------- TV · 미러링 (v1.3) ---------- */
+  var DEVICES = {
+    android: {
+      label: 'Android',
+      main: "상단바 내려서 Smart View / 화면 전송 → TV 선택 → 위의 '미러링용 전체화면' 눌러 주세요.",
+      alt: 'Chrome 앱이면 우측 상단 ⋮ → 전송(Cast) → 탭 전송 → TV 선택으로도 보낼 수 있어요.'
+    },
+    pc: {
+      label: 'PC Chrome/Edge',
+      main: "브라우저 우측 상단 ⋮ → 전송(Cast) → 탭 전송 → TV 선택 → '미러링용 전체화면'",
+      alt: '전송 대상이 안 보이면 TV와 같은 Wi-Fi에 연결돼 있는지 확인해 주세요. (Edge는 ··· 메뉴 → 전송)'
+    },
+    ios: {
+      label: 'iOS/Safari',
+      main: "제어 센터 → 화면 미러링 → TV 선택 → '미러링용 전체화면'",
+      alt: 'AirPlay를 쓰려면 iPhone/iPad와 TV가 같은 Wi-Fi에 있어야 해요.'
+    }
+  };
+
+  function detectDevice() {
+    var ua = navigator.userAgent || '';
+    if (/android/i.test(ua)) return 'android';
+    if (/iphone|ipad|ipod/i.test(ua)) return 'ios';
+    if (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1) return 'ios';
+    if (/mobile/i.test(ua)) return 'android';
+    return 'pc';
+  }
+
+  function buildShareUrl() {
+    var base = location.origin + location.pathname;
+    if (state.mode === 'yt' && state.ytId) {
+      var t = Math.max(0, Math.floor(state.curTime || 0));
+      var sync = Math.round((state.syncOffset || 0) * 10) / 10;
+      return base + '?v=' + encodeURIComponent(state.ytId) + '&t=' + t + '&sync=' + sync;
+    }
+    return base;
+  }
+
+  function renderDeviceGuide(dev) {
+    if (!DEVICES[dev]) dev = 'pc';
+    state.device = dev;
+    var g = DEVICES[dev];
+    guideMain.textContent = g.main;
+    guideAlt.textContent = g.alt;
+    Array.prototype.forEach.call(deviceTabs.querySelectorAll('.device-tab'), function (b) {
+      var on = b.dataset.dev === dev;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+  }
+  deviceTabs.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.device-tab') : null;
+    if (!b) return;
+    renderDeviceGuide(b.dataset.dev);
+  });
+
+  function refreshShareBox() {
+    var share = buildShareUrl();
+    state.shareUrl = share;
+    shareUrlText.hidden = false;
+    shareUrlText.textContent = share;
+    copyShareBtn.hidden = !(state.mode === 'yt' && state.ytId);
+  }
+
+  function wakerSupported() { return !!(navigator.wakeLock && typeof navigator.wakeLock.request === 'function'); }
+  function orientSupported() { return !!(screen.orientation && typeof screen.orientation.lock === 'function'); }
+  function presentationSupported() { return typeof window.PresentationRequest === 'function'; }
+  function remoteSupported() {
+    return !!(state.mode === 'file' && localVideo.remote && typeof localVideo.remote.prompt === 'function');
+  }
+
+  function updateMirrorCapabilities() {
+    if (!mirrorCapStatus) return;
+    var wakeText;
+    if (state.wakeState === 'active') wakeText = '화면 꺼짐 방지(Wake Lock): 켜짐';
+    else if (state.wakeState === 'denied') wakeText = '화면 꺼짐 방지(Wake Lock): 요청이 거부됐어요 — 기기 설정에서 화면 꺼짐 시간을 늘려 주세요';
+    else if (state.mirror && state.wakeState === 'released') wakeText = '화면 꺼짐 방지(Wake Lock): 잠시 꺼짐 — 화면을 다시 보고 있으면 자동으로 다시 켜져요';
+    else if (wakerSupported()) wakeText = '화면 꺼짐 방지(Wake Lock): 지원됨 — 미러링 전체화면을 켜면 자동으로 켜져요';
+    else wakeText = '화면 꺼짐 방지(Wake Lock): 이 브라우저 미지원 — 기기 설정에서 화면 꺼짐 시간을 늘려 주세요';
+    var orientText = orientSupported()
+      ? '가로 방향 잠금: 지원됨(기기에 따라 거부될 수 있어요)'
+      : '가로 방향 잠금: 이 브라우저 미지원';
+    mirrorCapStatus.textContent = wakeText + ' · ' + orientText;
+
+    if (presentationSupported()) {
+      mirrorPresentBtn.hidden = false;
+      mirrorPresentBtn.disabled = false;
+      presentStatus.textContent = '지원됨 — PC Chrome/Edge + 같은 네트워크의 전송 대상이 있을 때 동작해요';
+      presentStatus.className = 'mp-state ok';
+    } else {
+      mirrorPresentBtn.hidden = true;
+      presentStatus.textContent = '현재 브라우저 미지원 — 이 브라우저에서는 외부 화면으로 직접 보내기(Presentation API)를 지원하지 않아요';
+      presentStatus.className = 'mp-state off';
+    }
+
+    remoteRow.hidden = !remoteSupported();
+  }
+
+  function isMirrorOpen() { return !mirrorModal.hidden; }
+  function openMirrorModal() {
+    state.mirrorOpen = true;
+    mirrorModal.hidden = false;
+    document.body.classList.add('modal-open');
+    presentMsg.hidden = true;
+    presentMsg.textContent = '';
+    renderDeviceGuide(detectDevice());
+    refreshShareBox();
+    updateMirrorCapabilities();
+    try { mirrorClose.focus(); } catch (e) {}
+  }
+  function closeMirrorModal() {
+    if (mirrorModal.hidden) return;
+    state.mirrorOpen = false;
+    mirrorModal.hidden = true;
+    document.body.classList.remove('modal-open');
+    try { mirrorBtn.focus(); } catch (e) {}
+  }
+
+  mirrorBtn.addEventListener('click', function () {
+    if (inFs()) exitFullscreen();
+    openMirrorModal();
+  });
+  mirrorClose.addEventListener('click', closeMirrorModal);
+  mirrorModal.addEventListener('click', function (e) { if (e.target === mirrorModal) closeMirrorModal(); });
+
+  /* 화면 꺼짐 방지(Screen Wake Lock) · 가로 방향 잠금 */
+  function lockLandscape() {
+    try {
+      if (orientSupported()) {
+        var r = screen.orientation.lock('landscape');
+        if (r && typeof r.catch === 'function') r.catch(function () {});
+      }
+    } catch (e) {}
+  }
+  function unlockOrientation() {
+    try { if (screen.orientation && typeof screen.orientation.unlock === 'function') screen.orientation.unlock(); } catch (e) {}
+  }
+  function acquireWakeLock() {
+    state.wakeWanted = true;
+    if (!wakerSupported()) { state.wakeState = 'unsupported'; updateMirrorCapabilities(); return; }
+    try {
+      var req = navigator.wakeLock.request('screen');
+      if (!req || typeof req.then !== 'function') { updateMirrorCapabilities(); return; }
+      req.then(function (lock) {
+        state.wakeLock = lock;
+        state.wakeState = 'active';
+        try {
+          lock.addEventListener('release', function () {
+            if (state.wakeLock !== lock) return;
+            state.wakeLock = null;
+            if (state.mirror && state.wakeWanted) state.wakeState = 'released';
+            else state.wakeState = wakerSupported() ? 'idle' : 'unsupported';
+            updateMirrorCapabilities();
+          });
+        } catch (e) {}
+        updateMirrorCapabilities();
+      }).catch(function () {
+        state.wakeLock = null;
+        state.wakeState = 'denied';
+        updateMirrorCapabilities();
+      });
+    } catch (e) {
+      state.wakeState = 'denied';
+      updateMirrorCapabilities();
+    }
+  }
+  function releaseWakeLock() {
+    state.wakeWanted = false;
+    var lock = state.wakeLock;
+    state.wakeLock = null;
+    state.wakeState = wakerSupported() ? 'idle' : 'unsupported';
+    if (lock) {
+      try { var r = lock.release(); if (r && typeof r.catch === 'function') r.catch(function () {}); } catch (e) {}
+    }
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && state.mirror && state.wakeWanted && !state.wakeLock) acquireWakeLock();
+  });
+
+  function enterMirrorFullscreen() {
+    closeMirrorModal();
+    state.mirror = true;
+    stage.classList.add('is-mirror');
+    enterFullscreen();
+    lockLandscape();
+    acquireWakeLock();
+    showFsControls();
+    updateMirrorCapabilities();
+    scheduleSubScale();
+    toast('미러링 전체화면 — 종료는 우측 상단 [종료]', 2400);
+  }
+  mirrorFsBtn.addEventListener('click', enterMirrorFullscreen);
+  mqExit.addEventListener('click', function () {
+    exitFullscreen();
+    toast('미러링 전체화면 종료', 1300);
+  });
+
+  /* 브라우저 표준 전송 API: Presentation · Remote Playback */
+  function showPresentMsg(text) {
+    presentMsg.hidden = false;
+    presentMsg.textContent = text;
+  }
+  mirrorPresentBtn.addEventListener('click', function () {
+    if (!presentationSupported()) return;
+    var url = buildShareUrl();
+    var req;
+    try { req = new window.PresentationRequest([url]); }
+    catch (e) {
+      showPresentMsg('외부 화면 전송 요청을 만들지 못했어요' + (e && e.name ? ' (' + e.name + ')' : '') + '. 화면 미러링/탭 전송을 써 주세요.');
+      return;
+    }
+    showPresentMsg('외부 화면 전송 대상을 찾는 중…');
+    var p;
+    try { p = req.start(); } catch (e) { p = Promise.reject(e); }
+    Promise.resolve(p).then(function (conn) {
+      showPresentMsg('외부 화면에 연결을 시작했어요 — 외부 화면에서도 자막(.srt/.smi) 파일을 한 번 더 선택해 주세요.');
+      try {
+        conn.addEventListener('close', function () { showPresentMsg('외부 화면 연결이 종료됐어요.'); });
+      } catch (e) {}
+    }).catch(function (err) {
+      var name = (err && err.name) || '';
+      if (name === 'AbortError') showPresentMsg('전송을 취소했어요.');
+      else if (name === 'NotAllowedError' || name === 'SecurityError') showPresentMsg('전송이 허용되지 않았어요 — 버튼을 누른 직후에만 전송할 수 있고, HTTPS와 전송 대상(TV·Chromecast)이 있어야 해요.');
+      else if (name === 'NotFoundError') showPresentMsg('전송할 외부 화면을 찾지 못했어요. TV·Chromecast가 같은 네트워크에 있는지 확인해 주세요.');
+      else showPresentMsg('외부 화면으로 보내지 못했어요' + (name ? ' (' + name + ')' : '') + '. 화면 미러링/탭 전송을 써 주세요.');
+    });
+  });
+  mirrorRemoteBtn.addEventListener('click', function () {
+    if (!remoteSupported()) return;
+    showPresentMsg('영상만 캐스트할 기기를 찾는 중…');
+    var p;
+    try { p = localVideo.remote.prompt(); } catch (e) { p = Promise.reject(e); }
+    if (p && typeof p.then === 'function') {
+      p.then(function () {
+        showPresentMsg('영상만 캐스트로 보냈어요 — 자막은 넘어가지 않아요. 자막까지 보려면 화면 미러링/탭 전송을 써 주세요.');
+      }).catch(function (err) {
+        var name = (err && err.name) || '';
+        if (name === 'AbortError') showPresentMsg('캐스트를 취소했어요.');
+        else if (name === 'NotAllowedError') showPresentMsg('이 영상은 캐스트가 허용되지 않았어요.');
+        else showPresentMsg('영상 캐스트를 시작하지 못했어요' + (name ? ' (' + name + ')' : '') + '.');
+      });
+    }
+  });
+
+  /* 주소 복사 · 공유 URL */
+  function legacyCopy(text) {
+    try {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed'; ta.style.top = '-1000px'; ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { ta.setSelectionRange(0, ta.value.length); } catch (e) {}
+      var ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+      return !!ok;
+    } catch (e) { return false; }
+  }
+  function copyToClipboard(text) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      return navigator.clipboard.writeText(text).then(function () { return true; }, function () { return legacyCopy(text); });
+    }
+    return Promise.resolve(legacyCopy(text));
+  }
+  function handleCopy(text, what) {
+    copyToClipboard(text).then(function (ok) {
+      if (ok) { toast(what + ' 복사했어요', 1600); }
+      else {
+        showPresentMsg('복사가 막혀 있어요 — 아래 주소를 길게 눌러 직접 복사해 주세요.');
+        toast('복사가 막혀 있어요 — 아래 주소를 길게 눌러 주세요', 2200);
+      }
+    });
+  }
+  copyUrlBtn.addEventListener('click', function () {
+    refreshShareBox();
+    handleCopy(location.origin + location.pathname, '현재 주소');
+  });
+  copyShareBtn.addEventListener('click', function () {
+    refreshShareBox();
+    handleCopy(buildShareUrl(), '영상 위치·싱크 URL');
+  });
+
+  /* ?v= · t= · sync= 쿼리로 진입하면 자동 로드 */
+  function applyQueryParams() {
+    var q;
+    try { q = new URLSearchParams(location.search || ''); } catch (e) { return; }
+    if (!q) return;
+    var vRaw = q.get('v');
+    var syncRaw = q.get('sync');
+    if (syncRaw != null && syncRaw !== '') {
+      var sync = parseFloat(syncRaw);
+      if (isFinite(sync)) {
+        sync = Math.round(sync * 10) / 10;
+        if (sync > 60) sync = 60;
+        if (sync < -60) sync = -60;
+        state.syncOffset = sync;
+        state.pendingSync = sync;
+        updateSyncUI();
+      }
+    }
+    var id = vRaw ? SP.parseYouTubeId(vRaw) : null;
+    if (id) {
+      var t = parseFloat(q.get('t'));
+      loadYouTube(id, { startAt: (isFinite(t) && t > 0) ? t : 0 });
+    }
+  }
 
   /* ---------- 컨트롤 이벤트 ---------- */
   playBtn.addEventListener('click', togglePlay);
@@ -1457,6 +1806,10 @@
 
   /* ---------- 키보드 단축키 ---------- */
   document.addEventListener('keydown', function (e) {
+    if (isMirrorOpen()) {
+      if (e.key === 'Escape') { e.preventDefault(); closeMirrorModal(); }
+      return;
+    }
     var t = e.target;
     var tag = (t && t.tagName ? t.tagName : '').toLowerCase();
     if (tag === 'input' || tag === 'textarea' || tag === 'select' || (t && t.isContentEditable)) return;
@@ -1494,6 +1847,8 @@
   renderCueList();
   setSubInfo();
   if (window.innerWidth < 960) setCueOpen(false);
+  updateMirrorCapabilities();
+  applyQueryParams();
 
   window.addEventListener('resize', function () { scheduleSubScale(); });
   if (typeof ResizeObserver === 'function') {

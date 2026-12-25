@@ -615,3 +615,175 @@ img{display:block}
   .seg-btn{height:30px; padding:0 9px; font-size:11.5px}
   .view-val{font-size:11.5px}
 }
+
+/* ---------- v1.3: TV · 미러링 버튼 ---------- */
+.mirror-btn{
+  display:inline-flex; align-items:center; gap:5px; height:42px; padding:0 12px;
+  border-radius:12px; flex:0 0 auto; color:#dbeeff;
+  background:rgba(90,160,255,.16); border:1px solid rgba(90,160,255,.42);
+  font-weight:800; font-size:13px; letter-spacing:.01em;
+  transition:background .15s, transform .1s;
+}
+.mirror-btn:hover{background:rgba(90,160,255,.28)}
+.mirror-btn:active{transform:scale(.96)}
+.mirror-btn .ic{width:19px; height:19px}
+.mirror-label{white-space:nowrap}
+
+/* 미러링 전체화면 퀵 버튼 (상단 우측, 작고 투명하게 · 컨트롤 자동 숨김과 연동) */
+.mirror-quick{display:none}
+.stage.is-fs.is-mirror .mirror-quick{
+  display:flex; align-items:center; gap:5px;
+  position:absolute; top:calc(var(--sat) + 10px); right:calc(var(--sar) + 10px); z-index:60;
+  padding:5px 6px; border-radius:999px;
+  background:rgba(6,10,20,.38); border:1px solid rgba(255,255,255,.16);
+  backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+  transition:opacity .22s ease, transform .22s ease;
+}
+.stage.is-fs.ctrl-hidden .mirror-quick{opacity:0; pointer-events:none; transform:translateY(-6px)}
+.mq-btn{
+  height:32px; padding:0 10px; border-radius:999px;
+  color:#fff; font-size:12px; font-weight:800; white-space:nowrap;
+  background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.18);
+  touch-action:manipulation; user-select:none; -webkit-user-select:none;
+  transition:background .15s, transform .1s;
+}
+.mq-btn:hover{background:rgba(255,255,255,.2)}
+.mq-btn:active{transform:scale(.95)}
+.mq-btn.holding{background:rgba(90,160,255,.4); border-color:var(--acc)}
+.mq-btn.mq-exit{background:rgba(255,90,110,.24); border-color:rgba(255,120,140,.45); color:#ffe1e6}
+.mq-val{
+  font-size:11.5px; font-weight:800; color:#bfe0ff; font-variant-numeric:tabular-nums;
+  min-width:44px; text-align:center; padding:0 2px;
+}
+
+/* 미러링 전체화면: 16:9 상자를 화면 가운데에 꽉 차게 (남는 곳은 검은 여백) */
+.stage.is-fs.is-mirror{display:flex; align-items:center; justify-content:center; background:#000}
+.stage.is-fs.is-mirror .video-area{
+  flex:0 0 auto; aspect-ratio:16 / 9; min-height:0;
+  width:min(100vw, calc(100dvh * 16 / 9));
+  height:min(100dvh, calc(100vw * 9 / 16));
+  max-width:100vw; max-height:100dvh;
+}
+.stage.is-fs.is-mirror .controls{left:0; right:0}
+
+/* ---------- TV · 미러링 패널(모달) ---------- */
+body.modal-open{overflow:hidden}
+.mirror-modal{
+  position:fixed; inset:0; z-index:4000;
+  display:flex; align-items:center; justify-content:center;
+  padding:16px; background:rgba(4,8,18,.72);
+  backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px);
+}
+.mirror-panel{
+  width:min(640px, 100%); max-height:min(88dvh, 800px); overflow:hidden;
+  display:flex; flex-direction:column;
+  background:linear-gradient(180deg,#141f39 0%, #0e1628 100%);
+  border:1px solid var(--line2); border-radius:20px;
+  box-shadow:0 24px 70px rgba(0,0,0,.6);
+}
+.mirror-head{
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  padding:14px 16px 12px; border-bottom:1px solid rgba(46,63,102,.6); flex:0 0 auto;
+}
+.mirror-head h2{margin:0; display:flex; align-items:center; gap:8px; font-size:16px; letter-spacing:-.01em}
+.mirror-head h2 .ic{width:20px; height:20px; color:var(--acc-bright)}
+.mirror-close{
+  width:38px; height:38px; border-radius:11px; display:grid; place-items:center; flex:0 0 auto;
+  color:var(--dim); background:rgba(255,255,255,.06); border:1px solid var(--line);
+}
+.mirror-close:hover{color:#fff; background:rgba(255,255,255,.14)}
+.mirror-body{
+  padding:12px 14px 16px; overflow-y:auto; scrollbar-width:thin;
+  display:flex; flex-direction:column; gap:10px;
+}
+.mp-card{background:rgba(255,255,255,.035); border:1px solid var(--line); border-radius:14px; padding:12px 13px}
+.mp-card h3{margin:0 0 8px; font-size:13px; font-weight:800; color:var(--txt); display:flex; align-items:baseline; gap:5px; flex-wrap:wrap}
+.mp-card h3 small{font-size:11px; font-weight:600; color:var(--hint)}
+.mirror-fs-btn{
+  width:100%; min-height:54px; padding:10px 14px; border-radius:14px;
+  display:flex; align-items:center; justify-content:center; gap:9px;
+  background:linear-gradient(145deg,#6db0ff,#3a5cff); color:#fff;
+  font-size:15.5px; font-weight:800; letter-spacing:.01em;
+  box-shadow:0 8px 22px rgba(58,92,255,.38);
+  transition:transform .1s, filter .15s;
+}
+.mirror-fs-btn:hover{filter:brightness(1.08)}
+.mirror-fs-btn:active{transform:scale(.98)}
+.mirror-fs-btn .ic{width:21px; height:21px}
+.mp-desc{margin:8px 0 0; font-size:12px; color:var(--dim); line-height:1.5}
+.mp-status{margin:6px 0 0; font-size:11.5px; color:var(--hint); line-height:1.5}
+.mp-row{display:flex; flex-wrap:wrap; align-items:center; gap:8px}
+.mp-row + .mp-row{margin-top:10px}
+.mp-btn{
+  height:40px; padding:0 13px; border-radius:11px; flex:0 0 auto;
+  display:inline-flex; align-items:center; gap:6px;
+  font-size:13px; font-weight:700; color:var(--txt);
+  background:rgba(255,255,255,.07); border:1px solid var(--line2);
+  transition:background .15s, transform .1s;
+}
+.mp-btn:hover{background:rgba(90,160,255,.18)}
+.mp-btn:active{transform:scale(.97)}
+.mp-btn .ic{width:16px; height:16px; color:var(--acc-bright)}
+.mp-state{font-size:11.5px; font-weight:700; color:var(--dim); line-height:1.45; flex:1 1 200px; min-width:0}
+.mp-state.ok{color:var(--ok)}
+.mp-state.off{color:var(--hint)}
+.mp-warn{
+  margin:0; padding:8px 10px; border-radius:10px; flex:1 1 220px; min-width:0;
+  font-size:11.5px; line-height:1.5; color:#ffe2a8;
+  background:rgba(255,190,80,.10); border:1px solid rgba(255,190,80,.32);
+}
+.mp-msg{margin:8px 0 0; font-size:12px; font-weight:700; color:var(--acc-bright); line-height:1.45}
+.mp-note{margin:8px 0 0; font-size:11.5px; color:var(--hint); line-height:1.5}
+.device-tabs{display:flex; gap:5px; margin-bottom:9px}
+.device-tab{
+  flex:1 1 0; height:36px; border-radius:10px; white-space:nowrap;
+  font-size:12px; font-weight:800; color:var(--dim);
+  background:rgba(255,255,255,.05); border:1px solid var(--line);
+  transition:background .15s, color .15s;
+}
+.device-tab:hover{color:var(--txt)}
+.device-tab.on{color:#fff; background:rgba(90,160,255,.24); border-color:rgba(90,160,255,.6); box-shadow:inset 0 0 0 1px rgba(90,160,255,.45)}
+.device-guide .guide-main{margin:0; font-size:13px; font-weight:700; line-height:1.55; color:var(--txt)}
+.device-guide .guide-alt{margin:6px 0 0; font-size:11.5px; font-weight:500; line-height:1.5; color:var(--hint)}
+.share-box{margin-top:10px; padding-top:10px; border-top:1px dashed rgba(46,63,102,.7)}
+.share-url{
+  margin:8px 0 0; padding:8px 10px; border-radius:10px; font-size:11.5px;
+  color:var(--acc-bright); background:#0a1120; border:1px solid var(--line);
+  word-break:break-all; user-select:all; -webkit-user-select:all;
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; line-height:1.45;
+}
+.mp-tip p{margin:0; font-size:12px; line-height:1.55; color:var(--dim)}
+.mp-tip b{color:var(--txt)}
+.mp-tip .mp-tag{
+  display:inline-block; margin-right:5px; padding:1px 7px; border-radius:999px;
+  background:rgba(255,215,94,.16); border:1px solid rgba(255,215,94,.4);
+  color:var(--gold); font-size:10.5px; font-weight:800; vertical-align:1px;
+}
+
+@media (max-width:560px){
+  .mirror-modal{
+    align-items:flex-end; padding:0; background:rgba(4,8,18,.32);
+    backdrop-filter:none; -webkit-backdrop-filter:none;
+  }
+  .mirror-panel{width:100%; max-width:100%; max-height:58dvh; border-radius:20px 20px 0 0; border-left:0; border-right:0; border-bottom:0; box-shadow:0 -14px 46px rgba(0,0,0,.6)}
+  .mirror-head{padding:11px 14px 9px}
+  .mirror-head h2{font-size:15px}
+  .mirror-body{padding:10px 12px calc(14px + var(--sab))}
+  .mirror-fs-btn{min-height:50px; font-size:14.5px}
+  .device-tab{font-size:11.5px}
+  .mp-btn{height:38px; padding:0 11px; font-size:12.5px}
+}
+
+/* 좁은 플레이어(폰·Z폴드)에서 미러링 버튼이 컨트롤 바를 밀어내지 않게 */
+@container (max-width: 560px){
+  .ctrl-row{gap:3px}
+  .fs-btn{padding:0 11px; min-width:42px; justify-content:center}
+  .fs-btn #fsLabel{display:none}
+  .mirror-btn{height:38px; padding:0 8px; font-size:11px; gap:3px}
+  .mirror-btn .ic{width:15px; height:15px}
+  .time-label{min-width:0; flex:0 1 auto; overflow:hidden; text-overflow:ellipsis}
+}
+@container (max-width: 359px){
+  .mirror-btn{padding:0 10px; min-width:36px; justify-content:center}
+  .mirror-btn .mirror-label{display:none}
+}

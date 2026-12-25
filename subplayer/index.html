@@ -5,7 +5,7 @@
 <title>자막 플레이어 — 유튜브·동영상 + 자막</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a0f1c">
-<meta name="description" content="자막 플레이어 — 유튜브 주소나 내 동영상 파일을 틀고 .srt/.smi 자막을 자동으로 맞춰 보여 주는 웹앱. 전체화면 자막, 싱크 보정, 대사 검색·이동까지.">
+<meta name="description" content="자막 플레이어 — 유튜브 주소나 내 동영상 파일을 틀고 .srt/.smi 자막을 자동으로 맞춰 보여 주는 웹앱. 전체화면 자막, 싱크 보정, 대사 검색·이동, TV·미러링 모드까지.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -40,6 +40,8 @@
   <symbol id="i-chev-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
   <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 9l5 3-5 3z" fill="currentColor"/></symbol>
+  <symbol id="i-tv" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4.5" width="19" height="13" rx="2.5"/><path d="M8 20.5h8M12 17.5v3"/><path d="M6.5 12.8a4.3 4.3 0 0 1 4.3-4.3M6.5 15.6a7.1 7.1 0 0 1 7.1-7.1" stroke-width="1.9"/></g></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></g></symbol>
 </svg>
 
 <header class="top">
@@ -109,11 +111,22 @@
           <button id="muteBtn" class="ctrl-btn opt-desktop" type="button" aria-label="소리 끄기" title="소리 켜기/끄기">
             <svg class="ic"><use id="muteIcon" href="#i-volume"/></svg>
           </button>
+          <button id="mirrorBtn" class="mirror-btn" type="button" aria-label="TV 미러링" title="TV · 미러링 (화면 전송)">
+            <svg class="ic"><use href="#i-tv"/></svg>
+            <span class="mirror-label" id="mirrorLabel">미러링</span>
+          </button>
           <button id="fsBtn" class="fs-btn" type="button" title="전체화면 (F)">
             <svg class="ic"><use id="fsIcon" href="#i-expand"/></svg>
             <span id="fsLabel">전체화면</span>
           </button>
         </div>
+      </div>
+
+      <div class="mirror-quick" id="mirrorQuick" aria-label="미러링 퀵 버튼">
+        <button type="button" class="mq-btn" id="mqSyncMinus" data-sync="-0.5" title="자막 싱크 -0.5초 (길게 누르면 연속)">싱크 -0.5</button>
+        <span class="mq-val" id="mqSyncVal">0.0초</span>
+        <button type="button" class="mq-btn" id="mqSyncPlus" data-sync="0.5" title="자막 싱크 +0.5초 (길게 누르면 연속)">싱크 +0.5</button>
+        <button type="button" class="mq-btn mq-exit" id="mqExit" title="미러링 전체화면 종료">종료</button>
       </div>
 
       <div class="drop-hint" id="dropHint">
@@ -309,9 +322,74 @@
   </aside>
 </main>
 
+<!-- TV · 미러링 패널 -->
+<div class="mirror-modal" id="mirrorModal" hidden>
+  <div class="mirror-panel" role="dialog" aria-modal="true" aria-labelledby="mirrorTitle">
+    <div class="mirror-head">
+      <h2 id="mirrorTitle"><svg class="ic"><use href="#i-tv"/></svg> TV · 미러링</h2>
+      <button class="mirror-close" id="mirrorClose" type="button" aria-label="미러링 패널 닫기" title="닫기 (Esc)">
+        <svg class="ic"><use href="#i-x"/></svg>
+      </button>
+    </div>
+    <div class="mirror-body">
+      <section class="mp-card mp-main">
+        <button class="mirror-fs-btn" id="mirrorFsBtn" type="button">
+          <svg class="ic"><use href="#i-tv"/></svg>
+          <span>미러링용 전체화면 시작</span>
+        </button>
+        <p class="mp-desc">플레이어 + 한글 자막만 16:9로 화면 가득 표시해요. 약 3초 손대지 않으면 컨트롤이 사라지고, 화면을 만지면 다시 나와요. (YouTube 자체 전체화면 대신 플레이어 상자 전체를 전체화면으로 켜서 자막이 빠지지 않아요)</p>
+        <p class="mp-status" id="mirrorCapStatus"></p>
+      </section>
+
+      <section class="mp-card">
+        <h3>브라우저 표준 전송 <small>(지원되는 브라우저에서만 실제로 동작)</small></h3>
+        <div class="mp-row" id="presentRow">
+          <button class="mp-btn" id="mirrorPresentBtn" type="button" hidden>
+            <svg class="ic"><use href="#i-tv"/></svg><span>외부 화면으로 보내기 (Presentation)</span>
+          </button>
+          <span class="mp-state" id="presentStatus"></span>
+        </div>
+        <div class="mp-row" id="remoteRow" hidden>
+          <button class="mp-btn" id="mirrorRemoteBtn" type="button">
+            <svg class="ic"><use href="#i-tv"/></svg><span>영상만 캐스트 (Remote Playback)</span>
+          </button>
+          <p class="mp-warn">※ 기본 캐스트로 보내면 자막 파일은 빠지고 영상만 넘어갈 수 있어요. 자막까지 보려면 화면 미러링/탭 전송을 써 주세요.</p>
+        </div>
+        <p class="mp-msg" id="presentMsg" hidden></p>
+        <p class="mp-note">Presentation은 지원 브라우저(PC Chrome/Edge 등)와 같은 네트워크의 전송 대상이 있을 때만 동작해요. 지원하지 않는 브라우저에서는 위 버튼이 나오지 않아요.</p>
+      </section>
+
+      <section class="mp-card">
+        <h3>TV · 화면 연결 방법</h3>
+        <div class="device-tabs" id="deviceTabs" role="tablist" aria-label="기기별 화면 연결 방법">
+          <button type="button" class="device-tab" role="tab" data-dev="android" aria-selected="false">Android</button>
+          <button type="button" class="device-tab" role="tab" data-dev="pc" aria-selected="false">PC Chrome/Edge</button>
+          <button type="button" class="device-tab" role="tab" data-dev="ios" aria-selected="false">iOS/Safari</button>
+        </div>
+        <div class="device-guide">
+          <p class="guide-main" id="guideMain"></p>
+          <p class="guide-alt" id="guideAlt"></p>
+        </div>
+        <div class="share-box">
+          <div class="mp-row">
+            <button class="mp-btn" id="copyUrlBtn" type="button"><svg class="ic"><use href="#i-copy"/></svg><span>현재 주소 복사</span></button>
+            <button class="mp-btn" id="copyShareBtn" type="button" hidden><svg class="ic"><use href="#i-copy"/></svg><span>영상 위치·싱크 URL 복사</span></button>
+          </div>
+          <p class="share-url" id="shareUrlText" hidden></p>
+          <p class="mp-note">주소를 열면 영상·재생 위치·싱크(?v= · t= · sync=)가 그대로 불러와져요. 단, 자막(.srt/.smi) 파일은 이 기기 안에만 있어서 링크에 담기지 않아요 — 다른 기기에서도 자막 파일만 한 번 더 선택해 주세요.</p>
+        </div>
+      </section>
+
+      <section class="mp-card mp-tip">
+        <p><span class="mp-tag">팁</span> 블루투스·미러링은 소리가 약간 늦을 수 있어요. 미러링 전체화면의 <b>싱크 -0.5 / +0.5</b> 퀵 버튼으로 맞춰 보세요.</p>
+      </section>
+    </div>
+  </div>
+</div>
+
 <footer class="foot">
   <p class="credit">- Hong's Soft -</p>
-  <p class="ver">자막 플레이어 · 웹 v1.2</p>
+  <p class="ver">자막 플레이어 · 웹 v1.3</p>
 </footer>
 
 <script src="parser.js"></script>
