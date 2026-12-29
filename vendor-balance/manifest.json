@@ -1,0 +1,17 @@
+{
+  "name": "거래처 잔고 관리",
+  "short_name": "거래처잔고",
+  "description": "거래처별 미지급 잔고와 세금계산서 내역을 이 기기에만 저장해 관리하는 앱",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#131B2E",
+  "background_color": "#F6F7F9",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
